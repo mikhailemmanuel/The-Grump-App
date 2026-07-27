@@ -1,6 +1,6 @@
 # FoodGrump — Handoff / Resume Notes
 
-Last updated: 2026-07-22. Read this file first to resume with minimal context.
+Last updated: 2026-07-27. Read this file first to resume with minimal context.
 
 ## Where things stand
 
@@ -21,15 +21,24 @@ study, published as a Claude Artifact:
 ## Prototype design direction (agreed)
 Editorial "guidebook" identity: pine-green accent, brass "seal" for the composite score,
 serif venue names, cool green-biased paper neutral, full light/dark. Screens:
-- **Explore** = a map with pins (pine = restaurants, brass = hotels), All/Eat/Stay filter.
-- **Rankings** = sticky city + type header; filters for cuisine, cost ($–$$$$), rating (70/80/90+).
+- **Explore** = a map with pins. Each pin shows the score inside, colored by category
+  (pine = restaurants, brass = hotels), plus a small white badge with a **fork icon**
+  (eat) or **bed icon** (stay) so type reads without relying on color. All/Eat/Stay filter.
+- **Rankings** = sticky city + type header; cuisine filter, **multi-select cost** ($–$$$$,
+  union of selected levels), single-floor rating (70/80/90+).
 - **Search** = name/city/cuisine.
 - **My List** (was "Profile") = Want to Go + Visited; Visited filters by city, type, and the
   verdict you left (Go back / Iffy / Skip). Verdict is set on the venue detail screen.
 
-## Open design decisions (ask the user)
-1. Map pins: score-inside-pin (current) vs plain category-colored dots?
-2. Rankings cost/rating filters: single-select (current) vs multi-select?
+## Resolved design decisions (2026-07-27)
+1. Map pins → **keep score-inside-pin**, add fork/bed type icon badge (done).
+2. Rankings cost filter → **multi-select**; rating stays a single floor (done).
+3. Real interactive map → **deferred to the live app**. A Google map can't run in the
+   Claude Artifact (strict CSP blocks external scripts/tiles/iframes; Google forbids
+   caching tiles) and this environment's egress policy also denies map-tile hosts, so
+   real map imagery can't even be baked in here. In the live Expo web app the map runs
+   in the end-user's browser, so a real Google Map (with an API key) belongs there.
+   The artifact keeps the stylized map with real relative pin geography.
 
 ## Next task (not yet started)
 **Port the prototype design into the real Expo app** so it deploys live:
@@ -47,6 +56,7 @@ serif venue names, cool green-biased paper neutral, full light/dark. Screens:
 - The big reference facts are already captured here and in the code — I don't need to re-derive them.
 
 ## Branch / deploy notes
-- Develop on branch `claude/fervent-davinci-2Ldwr`; open a PR to `main`; deploy runs from `main`.
+- Current work branch: `claude/prototype-refinement-porting-3f569v` (prototype refinement).
+- Earlier branch was `claude/fervent-davinci-2Ldwr`. Open a PR to `main`; deploy runs from `main`.
 - GitHub Pages base path is set in `mobile/app.json` (`experiments.baseUrl: "/The-Grump-App"`) —
   must match the repo name's casing or the published page goes blank.

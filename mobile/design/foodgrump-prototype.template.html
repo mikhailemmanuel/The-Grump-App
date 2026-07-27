@@ -125,13 +125,18 @@
   .maptop { position: absolute; top: 0; left: 0; right: 0; z-index: 6; }
   .mlegend { position: absolute; left: 14px; bottom: 14px; z-index: 6; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; display: flex; flex-direction: column; gap: 5px; box-shadow: var(--shadow); }
   .mlegend .li { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
-  .mlegend .sw { width: 10px; height: 10px; border-radius: 50%; }
+  .mlegend .sw { width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .mlegend .sw svg { width: 10px; height: 10px; color: #fff; display: block; }
   .mpin { position: absolute; transform: translate(-50%, -100%); cursor: pointer; z-index: 3; transition: transform .12s; }
   .mpin:hover, .mpin.hi { z-index: 7; }
   .mpin .head { width: 22px; height: 22px; border-radius: 50% 50% 50% 2px; transform: rotate(45deg); box-shadow: 0 3px 6px rgba(0,0,0,.28); border: 2px solid var(--surface); display: grid; place-items: center; }
   .mpin .head span { transform: rotate(-45deg); color:#fff; font-size:10px; font-weight:800; font-variant-numeric: tabular-nums;}
   .mpin.eat .head { background: var(--pine); }
   .mpin.stay .head { background: var(--brass); }
+  .mpin .badge { position: absolute; top: -7px; right: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; z-index: 4; box-shadow: 0 1px 3px rgba(0,0,0,.32); }
+  .mpin .badge svg { width: 10px; height: 10px; display: block; }
+  .mpin.eat .badge svg { color: var(--pine); }
+  .mpin.stay .badge svg { color: var(--brass); }
   .mpin:hover { transform: translate(-50%, -108%) scale(1.08); }
   .mtip { position: absolute; z-index: 9; transform: translate(-50%, -100%); background: var(--ink); color: var(--paper); padding: 7px 10px; border-radius: 9px; font-size: 12px; box-shadow: var(--shadow-lift); pointer-events: none; white-space: nowrap; display: none; }
   .mtip b { font-family: var(--serif); font-weight: 600; }
@@ -140,8 +145,11 @@
   /* detail */
   .detail { position: absolute; inset: 0; z-index: 30; background: var(--paper); transform: translateX(100%); transition: transform .28s cubic-bezier(.4,.0,.2,1); display: flex; flex-direction: column; }
   .detail.open { transform: translateX(0); }
-  .detail .hero { height: 150px; background: linear-gradient(160deg, var(--pine), var(--pine-deep)); display: grid; place-items: center; position: relative; color: rgba(255,255,255,.85); }
-  .detail .hero .glyph { font-size: 46px; opacity: .5; }
+  .detail .hero { height: 150px; background: linear-gradient(160deg, var(--pine), var(--pine-deep)); display: grid; place-items: center; position: relative; color: rgba(255,255,255,.85); overflow: hidden; }
+  .detail .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(130% 130% at 82% -20%, rgba(255,255,255,.16), transparent 55%),
+      linear-gradient(0deg, rgba(0,0,0,.14), transparent 45%); }
+  .detail .hero .glyph { font-size: 46px; opacity: .5; position: relative; z-index: 1; }
   .back { position: absolute; top: 16px; left: 14px; background: rgba(0,0,0,.28); color: #fff; border: 0; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; font-size: 18px; display: grid; place-items: center; }
   .detail .scr { flex: 1; overflow-y: auto; }
   .detail .scr::-webkit-scrollbar { width: 0; }
@@ -191,6 +199,12 @@
   .tabbar button .ic { font-size: 19px; line-height: 1; }
   .tabbar button.active { color: var(--pine); }
   .caption { text-align: center; font-size: 12.5px; color: var(--ink-faint); margin-top: 16px; }
+
+  /* focus-visible for keyboard a11y across interactive controls */
+  .fchip:focus-visible, .seg button:focus-visible, .chip:focus-visible, .tabbar button:focus-visible,
+  .citylist button:focus-visible, .vbtn:focus-visible, .dbtn:focus-visible, .card:focus-visible,
+  .picker:focus-visible, .theme-toggle:focus-visible, .searchbar input:focus-visible {
+    outline: 2px solid var(--pine); outline-offset: 2px; border-radius: 8px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -200,7 +214,7 @@
     <h1>The traveler's <em>seal of approval</em>, aggregated.</h1>
     <p>One score per place, distilled from the critics worth trusting — each weighted by how much it should count. Now with a map, real filters, and your own verdicts.</p>
     <div class="legend">
-      <div class="row"><span class="k">Explore</span><span class="v">A map of the city — pine pins are places to eat, brass pins are places to stay.</span></div>
+      <div class="row"><span class="k">Explore</span><span class="v">A map of the city — pine pins with a fork are places to eat, brass pins with a bed are places to stay.</span></div>
       <div class="row"><span class="k">Rankings</span><span class="v">Sticky city + type header, filtered by cuisine, cost and rating.</span></div>
       <div class="row"><span class="k">My List</span><span class="v">Want to Go, plus Visited — filter by city, type and the verdict you left.</span></div>
     </div>
@@ -235,10 +249,7 @@
             </div>
             <div id="pins"></div>
             <div class="mtip" id="mtip"></div>
-            <div class="mlegend">
-              <div class="li"><span class="sw" style="background:var(--pine)"></span>Restaurants</div>
-              <div class="li"><span class="sw" style="background:var(--brass)"></span>Hotels</div>
-            </div>
+            <div class="mlegend" id="mlegend"></div>
           </div>
         </div>
 
@@ -312,10 +323,16 @@
 <script>
   const SEED = __SEED_DATA__;
   const SOURCE_COLORS = { michelin:'#B01B2E', eater:'#D4451F', conde_nast:'#7a6f52', infatuation:'#E8484E', beli:'#2E7D6B', google:'#4285F4', reddit:'#FF4500', foodgrump:'#1a6b5a' };
+  // monochrome type glyphs (currentColor) — fork = eat, bed = stay
+  const ICONS = {
+    fork: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v5M12 3v5"/><path d="M7 8c0 1.6 1.1 2.6 2.5 2.6S12 9.6 12 8"/><path d="M9.5 10.6V21"/><path d="M17.5 3c-1.3 0-2.3 2.1-2.3 4.7s1 3.9 2.3 3.9M17.5 3v18"/></svg>',
+    bed:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V7"/><path d="M3 13h13a5 5 0 0 1 5 5v2"/><path d="M3 20h18"/><path d="M7 13v-2.5h5V13"/></svg>',
+  };
+  const typeIcon = v => v.entity_type==='restaurant' ? ICONS.fork : ICONS.bed;
   const VERDICTS = { go_back:{label:'Go back',cls:'go',chip:'◎ Go back'}, iffy:{label:'Iffy',cls:'iffy',chip:'◐ Iffy'}, would_not_go_back:{label:'Skip',cls:'no',chip:'◌ Skip'} };
   const state = { tab:'explore', city: SEED.cities[0], entity:'restaurant', mapEntity:'all',
     want:new Set(), visited:new Map(), mylistTab:'want',
-    rf:{cuisine:'All',cost:0,rating:0}, vf:{city:'All',type:'all',verdict:'all'}, search:'' };
+    rf:{cuisine:'All',cost:new Set(),rating:0}, vf:{city:'All',type:'all',verdict:'all'}, search:'' };
   const $ = s => document.querySelector(s);
   const byId = new Map(SEED.venues.map(v => [v.id, v]));
 
@@ -354,7 +371,7 @@
       const x = ((v.lng-minLo)/(maxLo-minLo))*100;
       const y = (1-(v.lat-minLa)/(maxLa-minLa))*100;
       const cls = v.entity_type==='restaurant'?'eat':'stay';
-      return `<div class="mpin ${cls}" data-id="${v.id}" style="left:${x.toFixed(2)}%;top:calc(${y.toFixed(2)}% + 44px)"><div class="head"><span>${Math.round(v.composite_score)}</span></div></div>`;
+      return `<div class="mpin ${cls}" data-id="${v.id}" style="left:${x.toFixed(2)}%;top:calc(${y.toFixed(2)}% + 44px)"><div class="head"><span>${Math.round(v.composite_score)}</span></div><div class="badge">${typeIcon(v)}</div></div>`;
     }).join('');
   }
 
@@ -369,7 +386,9 @@
     const cuisines = cuisinesFor(state.city);
     if(!cuisines.includes(state.rf.cuisine)) state.rf.cuisine='All';
     const cuiRow = isR ? `<div class="frow"><span class="flabel">Cuisine</span>${cuisines.map(c=>`<button class="fchip ${state.rf.cuisine===c?'on':''}" data-f="cuisine" data-v="${c}">${c}</button>`).join('')}</div>`:'';
-    const costRow = `<div class="frow"><span class="flabel">Cost</span>${[0,1,2,3,4].map(c=>`<button class="fchip ${state.rf.cost===c?'on':''}" data-f="cost" data-v="${c}">${c===0?'Any':'$'.repeat(c)}</button>`).join('')}</div>`;
+    const costRow = `<div class="frow"><span class="flabel">Cost</span>`+
+      `<button class="fchip ${state.rf.cost.size===0?'on':''}" data-f="cost" data-v="0">Any</button>`+
+      [1,2,3,4].map(c=>`<button class="fchip ${state.rf.cost.has(c)?'on':''}" data-f="cost" data-v="${c}">${'$'.repeat(c)}</button>`).join('')+`</div>`;
     const ratRow = `<div class="frow"><span class="flabel">Rating</span>${[0,70,80,90].map(r=>`<button class="fchip ${state.rf.rating===r?'on':''}" data-f="rating" data-v="${r}">${r===0?'Any':r+'+'}</button>`).join('')}</div>`;
     $('#filters').innerHTML = cuiRow+costRow+ratRow;
   }
@@ -378,7 +397,7 @@
     renderFilters();
     let list = cityVenues(state.city).filter(v=>v.entity_type===state.entity).sort((a,b)=>a.rank-b.rank);
     if(state.entity==='restaurant' && state.rf.cuisine!=='All') list=list.filter(v=>(v.cuisine_tags||[]).includes(state.rf.cuisine));
-    if(state.rf.cost) list=list.filter(v=>v.price_level===state.rf.cost);
+    if(state.rf.cost.size) list=list.filter(v=>state.rf.cost.has(v.price_level));
     if(state.rf.rating) list=list.filter(v=>v.composite_score>=state.rf.rating);
     $('#listCount').textContent = list.length+' place'+(list.length===1?'':'s');
     $('#cards').innerHTML = list.map(v=>cardHTML(v,{showRank:true,medal:true})).join('') ||
@@ -488,7 +507,11 @@
 
   $('#mapSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.mapEntity=b.dataset.e;document.querySelectorAll('#mapSeg button').forEach(x=>x.classList.toggle('active',x===b));renderMap();});
   $('#entitySeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.entity=b.dataset.e;document.querySelectorAll('#entitySeg button').forEach(x=>x.classList.toggle('active',x===b));renderRankings();});
-  $('#filters').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;const f=b.dataset.f;let val=b.dataset.v;if(f==='cost'||f==='rating')val=+val;state.rf[f]=val;renderRankings();});
+  $('#filters').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;const f=b.dataset.f;
+    if(f==='cost'){const val=+b.dataset.v; if(val===0){state.rf.cost.clear();} else {state.rf.cost.has(val)?state.rf.cost.delete(val):state.rf.cost.add(val);}}
+    else if(f==='rating'){state.rf.rating=+b.dataset.v;}
+    else {state.rf[f]=b.dataset.v;}
+    renderRankings();});
   $('#visitedFilters').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;state.vf[b.dataset.vf]=b.dataset.v;renderMyList();});
   $('#mylistSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.mylistTab=b.dataset.p;document.querySelectorAll('#mylistSeg button').forEach(x=>x.classList.toggle('active',x===b));renderMyList();});
   $('#tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab);});
@@ -502,5 +525,8 @@
   $('#btnTheme').addEventListener('click',flipTheme); $('#themeMini').addEventListener('click',flipTheme);
   $('#btnShuffle').addEventListener('click',()=>{const i=SEED.cities.indexOf(state.city);state.city=SEED.cities[(i+1)%SEED.cities.length];setTab('explore');renderCityList($('#citylist'));renderCityList($('#mcitylist'));});
 
+  $('#mlegend').innerHTML =
+    `<div class="li"><span class="sw" style="background:var(--pine)">${ICONS.fork}</span>Restaurants</div>`+
+    `<div class="li"><span class="sw" style="background:var(--brass)">${ICONS.bed}</span>Hotels</div>`;
   renderCityList($('#citylist')); renderCityList($('#mcitylist')); renderChips(); setTab('explore');
 </script>
