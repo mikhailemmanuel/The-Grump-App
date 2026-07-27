@@ -125,13 +125,18 @@
   .maptop { position: absolute; top: 0; left: 0; right: 0; z-index: 6; }
   .mlegend { position: absolute; left: 14px; bottom: 14px; z-index: 6; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; display: flex; flex-direction: column; gap: 5px; box-shadow: var(--shadow); }
   .mlegend .li { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
-  .mlegend .sw { width: 10px; height: 10px; border-radius: 50%; }
+  .mlegend .sw { width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .mlegend .sw svg { width: 10px; height: 10px; color: #fff; display: block; }
   .mpin { position: absolute; transform: translate(-50%, -100%); cursor: pointer; z-index: 3; transition: transform .12s; }
   .mpin:hover, .mpin.hi { z-index: 7; }
   .mpin .head { width: 22px; height: 22px; border-radius: 50% 50% 50% 2px; transform: rotate(45deg); box-shadow: 0 3px 6px rgba(0,0,0,.28); border: 2px solid var(--surface); display: grid; place-items: center; }
   .mpin .head span { transform: rotate(-45deg); color:#fff; font-size:10px; font-weight:800; font-variant-numeric: tabular-nums;}
   .mpin.eat .head { background: var(--pine); }
   .mpin.stay .head { background: var(--brass); }
+  .mpin .badge { position: absolute; top: -7px; right: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; z-index: 4; box-shadow: 0 1px 3px rgba(0,0,0,.32); }
+  .mpin .badge svg { width: 10px; height: 10px; display: block; }
+  .mpin.eat .badge svg { color: var(--pine); }
+  .mpin.stay .badge svg { color: var(--brass); }
   .mpin:hover { transform: translate(-50%, -108%) scale(1.08); }
   .mtip { position: absolute; z-index: 9; transform: translate(-50%, -100%); background: var(--ink); color: var(--paper); padding: 7px 10px; border-radius: 9px; font-size: 12px; box-shadow: var(--shadow-lift); pointer-events: none; white-space: nowrap; display: none; }
   .mtip b { font-family: var(--serif); font-weight: 600; }
@@ -140,8 +145,11 @@
   /* detail */
   .detail { position: absolute; inset: 0; z-index: 30; background: var(--paper); transform: translateX(100%); transition: transform .28s cubic-bezier(.4,.0,.2,1); display: flex; flex-direction: column; }
   .detail.open { transform: translateX(0); }
-  .detail .hero { height: 150px; background: linear-gradient(160deg, var(--pine), var(--pine-deep)); display: grid; place-items: center; position: relative; color: rgba(255,255,255,.85); }
-  .detail .hero .glyph { font-size: 46px; opacity: .5; }
+  .detail .hero { height: 150px; background: linear-gradient(160deg, var(--pine), var(--pine-deep)); display: grid; place-items: center; position: relative; color: rgba(255,255,255,.85); overflow: hidden; }
+  .detail .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(130% 130% at 82% -20%, rgba(255,255,255,.16), transparent 55%),
+      linear-gradient(0deg, rgba(0,0,0,.14), transparent 45%); }
+  .detail .hero .glyph { font-size: 46px; opacity: .5; position: relative; z-index: 1; }
   .back { position: absolute; top: 16px; left: 14px; background: rgba(0,0,0,.28); color: #fff; border: 0; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; font-size: 18px; display: grid; place-items: center; }
   .detail .scr { flex: 1; overflow-y: auto; }
   .detail .scr::-webkit-scrollbar { width: 0; }
@@ -191,6 +199,132 @@
   .tabbar button .ic { font-size: 19px; line-height: 1; }
   .tabbar button.active { color: var(--pine); }
   .caption { text-align: center; font-size: 12.5px; color: var(--ink-faint); margin-top: 16px; }
+
+  /* unrated / custom saved places */
+  .score.na { background: var(--surface-2); color: var(--ink-faint); box-shadow: none; font-size: 18px; }
+
+  /* ---- PLAN (conversational planner) ---- */
+  .plan { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--paper); }
+  .pbar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--surface); z-index: 6; }
+  .pbar .iconbtn { border: 1px solid var(--line); background: var(--paper); color: var(--ink-soft); width: 34px; height: 34px; border-radius: 9px; cursor: pointer; display: grid; place-items: center; font-size: 15px; flex: none; }
+  .pbar .iconbtn:hover { color: var(--pine); border-color: var(--pine); }
+  .pbar .ptitle { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .pbar .ptitle #planTitleText { font-family: var(--serif); font-weight: 600; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pbar .ptitle .psub { font-size: 11px; color: var(--ink-faint); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .thread { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 15px 14px 8px; display: flex; flex-direction: column; gap: 13px; }
+  .thread::-webkit-scrollbar { width: 0; }
+  .msg { display: flex; gap: 8px; align-items: flex-start; }
+  .msg.user { justify-content: flex-end; }
+  .msg .bubble { max-width: 100%; border-radius: 15px; padding: 10px 13px; font-size: 14px; line-height: 1.5; }
+  .msg.user .bubble { max-width: 84%; background: var(--pine); color: #fff; border-bottom-right-radius: 5px; }
+  .msg.ai .bubble { background: var(--surface); border: 1px solid var(--line); color: var(--ink); border-bottom-left-radius: 5px; box-shadow: var(--shadow); }
+  .msg.ai .bubble.lead { font-family: var(--serif); font-size: 14.5px; }
+  .avatarmini { flex: none; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--gold-grad-a), var(--gold-grad-b)); color: #fff; font-family: var(--serif); font-weight: 700; font-size: 12px; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); margin-top: 2px; }
+  .aiwrap { min-width: 0; max-width: 88%; display: flex; flex-direction: column; gap: 7px; align-items: flex-start; }
+  .aiwrap > .bubble { width: fit-content; max-width: 100%; }
+
+  .qopts { display: flex; flex-wrap: wrap; gap: 7px; }
+  .qopt { border: 1px solid var(--pine); background: transparent; color: var(--pine); border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: var(--sans); transition: .12s; }
+  .qopt:hover { background: var(--pine); color: #fff; }
+  .qopts.done .qopt { opacity: .45; pointer-events: none; }
+  .qopts.done .qopt.picked { opacity: 1; background: var(--pine); color: #fff; }
+
+  .reslist { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .reslist .card { margin: 0; }
+
+  .itin { width: 100%; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+  .itin .ihead { padding: 11px 13px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .itin .ihead .t { font-family: var(--serif); font-weight: 600; font-size: 15px; }
+  .itin .ihead .m { font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .itin .score { min-width: 34px; height: 34px; font-size: 13px; border-radius: 9px; }
+  .itin .score.na { font-size: 14px; }
+  .ileg { font-size: 10.5px; color: var(--ink-faint); padding: 4px 13px 4px 47px; font-variant-numeric: tabular-nums; }
+  .istep { display: flex; gap: 11px; padding: 8px 13px 9px; align-items: center; }
+  .istep .num { width: 24px; height: 24px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--gold-grad-a), var(--gold-grad-b)); color: #fff; font-family: var(--serif); font-weight: 700; font-size: 12px; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); }
+  .istep .ib { flex: 1; min-width: 0; }
+  .istep .ib .kind { font-size: 9.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-faint); font-weight: 700; }
+  .istep .ib .nm { font-family: var(--serif); font-weight: 600; font-size: 14.5px; line-height: 1.15; }
+  .istep .ib .sub { font-size: 11.5px; color: var(--ink-soft); margin-top: 1px; }
+  .istep.custom .num { background: var(--surface-2); color: var(--ink-faint); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .istep.custom .nm { color: var(--ink-soft); font-style: italic; }
+  .iactions { display: flex; gap: 8px; padding: 11px 13px; border-top: 1px solid var(--line); }
+  .iactions button { flex: 1; border-radius: 10px; padding: 10px 8px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: var(--sans); border: 1.5px solid var(--pine); }
+  .iactions .confirm { background: var(--pine); color: #fff; }
+  .iactions .confirm:hover { background: var(--pine-deep); border-color: var(--pine-deep); }
+  .iactions .edit { background: transparent; color: var(--pine); }
+  .iactions.done { opacity: .55; pointer-events: none; }
+
+  .maproute-cta { display: inline-flex; align-items: center; gap: 7px; background: var(--pine); color: #fff; border: 0; border-radius: 11px; padding: 11px 15px; font-weight: 700; font-size: 13.5px; cursor: pointer; font-family: var(--sans); }
+  .maproute-cta:hover { background: var(--pine-deep); }
+
+  .composer { border-top: 1px solid var(--line); background: var(--surface); padding: 9px 12px calc(9px + env(safe-area-inset-bottom)); }
+  .pchips { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding-bottom: 8px; }
+  .pchips::-webkit-scrollbar { height: 0; }
+  .pchip { flex: none; border: 1px solid var(--line); background: var(--paper); color: var(--ink-soft); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; font-family: var(--sans); }
+  .pchip:hover { border-color: var(--pine); color: var(--pine); }
+  .cinput { display: flex; align-items: flex-end; gap: 8px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 5px 5px 5px 14px; }
+  .cinput textarea { flex: 1; border: 0; background: transparent; color: var(--ink); font-size: 14.5px; font-family: var(--sans); resize: none; outline: none; max-height: 96px; line-height: 1.4; padding: 7px 0; }
+  .csend { flex: none; width: 36px; height: 36px; border-radius: 10px; border: 0; background: var(--pine); color: #fff; font-size: 15px; cursor: pointer; display: grid; place-items: center; }
+  .csend:hover { background: var(--pine-deep); }
+  .csend:disabled { background: var(--surface-2); color: var(--ink-faint); cursor: default; }
+
+  .drawer { position: absolute; inset: 0; z-index: 34; display: none; }
+  .drawer.open { display: block; }
+  .drawer .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.34); }
+  .drawer .panel { position: absolute; top: 0; bottom: 0; left: 0; width: 84%; max-width: 320px; background: var(--surface); border-right: 1px solid var(--line); box-shadow: var(--shadow-lift); display: flex; flex-direction: column; transform: translateX(-100%); transition: transform .24s cubic-bezier(.4,0,.2,1); }
+  .drawer.open .panel { transform: translateX(0); }
+  .dwhead { padding: 14px 14px 11px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dwhead .t { font-family: var(--serif); font-weight: 600; font-size: 17px; }
+  .dwhead .acts { display: flex; gap: 6px; }
+  .dwhead .acts button { border: 1px solid var(--line); background: var(--paper); color: var(--ink-soft); border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--sans); white-space: nowrap; }
+  .dwhead .acts button:hover { color: var(--pine); border-color: var(--pine); }
+  .dwlist { flex: 1; overflow-y: auto; padding: 8px; }
+  .dwlist::-webkit-scrollbar { width: 0; }
+  .folder .fhead { display: flex; align-items: center; gap: 7px; padding: 8px; cursor: pointer; color: var(--ink-soft); font-weight: 700; font-size: 12px; }
+  .folder .fhead .fchev { transition: .2s; font-size: 10px; color: var(--ink-faint); }
+  .folder.collapsed .fhead .fchev { transform: rotate(-90deg); }
+  .folder .fname { flex: 1; font-family: var(--sans); }
+  .folder.collapsed .fitems { display: none; }
+  .fitems { padding-left: 6px; border-left: 1px solid var(--line); margin-left: 12px; }
+  .fcount { font-size: 11px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .frename { flex: 1; border: 1px solid var(--pine); border-radius: 6px; padding: 4px 7px; font-size: 12.5px; font-family: var(--sans); background: var(--paper); color: var(--ink); outline: none; }
+  .chatrow { display: flex; align-items: center; gap: 8px; padding: 9px; border-radius: 10px; cursor: pointer; }
+  .chatrow:hover { background: var(--surface-2); }
+  .chatrow.active { background: var(--pine-tint); }
+  .chatrow .ci { flex: 1; min-width: 0; }
+  .chatrow .ci .ct { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chatrow .ci .cs { font-size: 11px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chatrow .more { flex: none; border: 0; background: transparent; color: var(--ink-faint); cursor: pointer; font-size: 16px; padding: 2px 7px; border-radius: 6px; line-height: 1; }
+  .chatrow .more:hover { background: var(--line); color: var(--ink); }
+  .rowmenu { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 4px 8px 13px; }
+  .rowmenu button { border: 1px solid var(--line); background: var(--paper); color: var(--ink-soft); border-radius: 7px; padding: 5px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: var(--sans); }
+  .rowmenu button:hover { border-color: var(--pine); color: var(--pine); }
+  .rowmenu .danger:hover { border-color: #dc2626; color: #dc2626; }
+  .dwempty { text-align: center; color: var(--ink-faint); padding: 30px 16px; font-size: 12.5px; }
+  .dwempty .big { font-family: var(--serif); font-size: 15px; color: var(--ink-soft); margin-bottom: 4px; }
+
+  /* ---- ROUTE overlay on the map ---- */
+  .routesvg { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: visible; }
+  .routesvg path { fill: none; stroke: var(--pine); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 9; opacity: .85; }
+  .map.hasroute .mpin { opacity: .28; }
+  .rstop { position: absolute; transform: translate(-50%, -50%); z-index: 5; width: 27px; height: 27px; border-radius: 50%; background: var(--pine); color: #fff; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 13px; border: 2px solid var(--surface); box-shadow: 0 2px 6px rgba(0,0,0,.32); cursor: pointer; }
+  .rstop.custom { background: var(--brass); }
+  .rbar { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 8; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow-lift); display: flex; align-items: center; gap: 11px; }
+  .rbar .rt { flex: 1; min-width: 0; }
+  .rbar .rt .r1 { font-family: var(--serif); font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rbar .rt .r2 { font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .rbar .clearr { border: 1px solid var(--line); background: var(--paper); color: var(--ink-soft); border-radius: 9px; padding: 8px 11px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: var(--sans); flex: none; }
+  .rbar .clearr:hover { color: #dc2626; border-color: #dc2626; }
+
+  /* focus-visible for keyboard a11y across interactive controls */
+  .fchip:focus-visible, .seg button:focus-visible, .chip:focus-visible, .tabbar button:focus-visible,
+  .citylist button:focus-visible, .vbtn:focus-visible, .dbtn:focus-visible, .card:focus-visible,
+  .picker:focus-visible, .theme-toggle:focus-visible, .searchbar input:focus-visible,
+  .qopt:focus-visible, .pchip:focus-visible, .iconbtn:focus-visible, .csend:focus-visible,
+  .maproute-cta:focus-visible, .cbox:focus-visible, .iactions button:focus-visible,
+  .chatrow:focus-visible, .rowmenu button:focus-visible, .clearr:focus-visible, .rstop:focus-visible {
+    outline: 2px solid var(--pine); outline-offset: 2px; border-radius: 8px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -198,10 +332,11 @@
   <div class="pitch">
     <p class="eyebrow">Design Prototype · FoodGrump</p>
     <h1>The traveler's <em>seal of approval</em>, aggregated.</h1>
-    <p>One score per place, distilled from the critics worth trusting — each weighted by how much it should count. Now with a map, real filters, and your own verdicts.</p>
+    <p>One score per place, distilled from the critics worth trusting — each weighted by how much it should count. Now with a map, real filters, a conversational planner, and your own verdicts.</p>
     <div class="legend">
-      <div class="row"><span class="k">Explore</span><span class="v">A map of the city — pine pins are places to eat, brass pins are places to stay.</span></div>
+      <div class="row"><span class="k">Explore</span><span class="v">A map of the city — pine pins with a fork are places to eat, brass pins with a bed are places to stay.</span></div>
       <div class="row"><span class="k">Rankings</span><span class="v">Sticky city + type header, filtered by cuisine, cost and rating.</span></div>
+      <div class="row"><span class="k">Plan</span><span class="v">Chat to build a walkable day, find a place, or save your own — then map the route on Explore.</span></div>
       <div class="row"><span class="k">My List</span><span class="v">Want to Go, plus Visited — filter by city, type and the verdict you left.</span></div>
     </div>
     <div class="controls">
@@ -234,11 +369,9 @@
               </div>
             </div>
             <div id="pins"></div>
+            <div id="routeLayer"></div>
             <div class="mtip" id="mtip"></div>
-            <div class="mlegend">
-              <div class="li"><span class="sw" style="background:var(--pine)"></span>Restaurants</div>
-              <div class="li"><span class="sw" style="background:var(--brass)"></span>Hotels</div>
-            </div>
+            <div class="mlegend" id="mlegend"></div>
           </div>
         </div>
 
@@ -258,14 +391,33 @@
           <div style="height:14px"></div>
         </div>
 
-        <!-- SEARCH -->
-        <div class="screen" id="screen-search" style="display:none">
-          <div class="searchbar"><span style="color:var(--ink-faint)">⌕</span><input id="searchInput" placeholder="Search places, cities, cuisines…" /></div>
-          <div class="section-label">Browse by city</div>
-          <div class="chips" id="cityChips"></div>
-          <div class="section-label">Popular cuisines</div>
-          <div class="chips" id="cuisineChips"></div>
-          <div id="searchResults"></div>
+        <!-- PLAN = CONVERSATIONAL PLANNER -->
+        <div class="screen" id="screen-plan" style="display:none">
+          <div class="plan">
+            <div class="pbar">
+              <button class="iconbtn" id="planHist" title="Your plans" aria-label="Your plans">☰</button>
+              <div class="ptitle"><span id="planTitleText">New plan</span><span class="psub" id="planSub"></span></div>
+              <button class="iconbtn" id="planNew" title="New plan" aria-label="New plan">✎</button>
+            </div>
+            <div class="thread" id="thread"></div>
+            <div class="composer">
+              <div class="pchips" id="pchips"></div>
+              <div class="cinput">
+                <textarea id="cbox" rows="1" placeholder="Plan a day, find a place, or add your own…"></textarea>
+                <button class="csend" id="csend" title="Send" aria-label="Send">➤</button>
+              </div>
+            </div>
+            <div class="drawer" id="drawer">
+              <div class="scrim" id="drawerScrim"></div>
+              <div class="panel">
+                <div class="dwhead">
+                  <div class="t">Your plans</div>
+                  <div class="acts"><button id="newFolder">＋ Folder</button><button id="newChat">＋ Chat</button></div>
+                </div>
+                <div class="dwlist" id="dwlist"></div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- MY LIST -->
@@ -301,7 +453,7 @@
         <div class="tabbar" id="tabbar">
           <button data-tab="explore" class="active"><span class="ic">◈</span>Explore</button>
           <button data-tab="rankings"><span class="ic">♛</span>Rankings</button>
-          <button data-tab="search"><span class="ic">⌕</span>Search</button>
+          <button data-tab="plan"><span class="ic">✎</span>Plan</button>
           <button data-tab="mylist"><span class="ic">✦</span>My List</button>
         </div>
       </div>
@@ -312,31 +464,40 @@
 <script>
   const SEED = __SEED_DATA__;
   const SOURCE_COLORS = { michelin:'#B01B2E', eater:'#D4451F', conde_nast:'#7a6f52', infatuation:'#E8484E', beli:'#2E7D6B', google:'#4285F4', reddit:'#FF4500', foodgrump:'#1a6b5a' };
+  // monochrome type glyphs (currentColor) — fork = eat, bed = stay
+  const ICONS = {
+    fork: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v5M12 3v5"/><path d="M7 8c0 1.6 1.1 2.6 2.5 2.6S12 9.6 12 8"/><path d="M9.5 10.6V21"/><path d="M17.5 3c-1.3 0-2.3 2.1-2.3 4.7s1 3.9 2.3 3.9M17.5 3v18"/></svg>',
+    bed:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V7"/><path d="M3 13h13a5 5 0 0 1 5 5v2"/><path d="M3 20h18"/><path d="M7 13v-2.5h5V13"/></svg>',
+  };
+  const typeIcon = v => v.entity_type==='restaurant' ? ICONS.fork : ICONS.bed;
   const VERDICTS = { go_back:{label:'Go back',cls:'go',chip:'◎ Go back'}, iffy:{label:'Iffy',cls:'iffy',chip:'◐ Iffy'}, would_not_go_back:{label:'Skip',cls:'no',chip:'◌ Skip'} };
   const state = { tab:'explore', city: SEED.cities[0], entity:'restaurant', mapEntity:'all',
     want:new Set(), visited:new Map(), mylistTab:'want',
-    rf:{cuisine:'All',cost:0,rating:0}, vf:{city:'All',type:'all',verdict:'all'}, search:'' };
+    rf:{cuisine:'All',cost:new Set(),rating:0}, vf:{city:'All',type:'all',verdict:'all'}, route:null };
   const $ = s => document.querySelector(s);
   const byId = new Map(SEED.venues.map(v => [v.id, v]));
 
   function scoreClass(s){ return s>=90?'':(s>=80?'mid':'low'); }
   function priceDots(n){ n=n||0; return '●'.repeat(n)+'○'.repeat(4-n); }
-  function venueTags(v){ return (v.entity_type==='restaurant' ? (v.cuisine_tags||[]) : (v.hotel_brand?[v.hotel_brand]:[])); }
+  function venueTags(v){ if(v.custom) return v.tags||['Your pick']; return (v.entity_type==='restaurant' ? (v.cuisine_tags||[]) : (v.hotel_brand?[v.hotel_brand]:[])); }
 
   function cardHTML(v, opts){
     opts=opts||{};
-    const sc = Math.round(v.composite_score);
-    const medal = opts.medal && v.rank<=3 ? 'medal' : '';
-    const rank = opts.showRank ? (opts.medal && v.rank<=3 ? ['①','②','③'][v.rank-1] : '#'+v.rank) : '·';
+    const hasScore = v.composite_score>0;
+    const sc = hasScore ? Math.round(v.composite_score) : null;
+    const medal = opts.medal && v.rank>=1 && v.rank<=3 ? 'medal' : '';
+    const rank = opts.showRank ? (medal ? ['①','②','③'][v.rank-1] : (v.rank?'#'+v.rank:'·')) : '·';
     let tags = venueTags(v).slice(0,3).map(t=>`<span class="tag">${t}</span>`).join('');
     if(opts.verdict){ const vd=VERDICTS[opts.verdict]; tags = `<span class="vchip ${vd.cls}">${vd.chip}</span>`+tags; }
     if(opts.showCity){ tags = `<span class="tag">${v.city}</span>`+tags; }
+    const loc = opts.showCity ? v.city : (v.neighborhood || v.city);
+    const dots = v.price_level ? ` · <span class="dots">${priceDots(v.price_level)}</span>` : '';
     return `<div class="card" data-id="${v.id}">
       <div class="rankno ${medal}">${rank}</div>
       <div class="body"><p class="name">${v.name}</p>
-        <div class="meta">${opts.showCity? v.city+' · ' : (v.neighborhood?v.neighborhood+' · ':'')}<span class="dots">${priceDots(v.price_level)}</span></div>
+        <div class="meta">${loc}${dots}</div>
         <div class="tags">${tags}</div></div>
-      <div class="score ${scoreClass(sc)}">${sc}</div></div>`;
+      <div class="score ${hasScore?scoreClass(sc):'na'}">${hasScore?sc:'✦'}</div></div>`;
   }
 
   function cityVenues(city){ return SEED.venues.filter(v=>v.city===city); }
@@ -350,12 +511,29 @@
     const padLa=(maxLa-minLa||0.02)*0.18, padLo=(maxLo-minLo||0.02)*0.18;
     minLa-=padLa;maxLa+=padLa;minLo-=padLo;maxLo+=padLo;
     const shown = all.filter(v=> state.mapEntity==='all' || v.entity_type===state.mapEntity);
+    const proj = v => ({ x:((v.lng-minLo)/(maxLo-minLo))*100, y:(1-(v.lat-minLa)/(maxLa-minLa))*100 });
     $('#pins').innerHTML = shown.map(v=>{
-      const x = ((v.lng-minLo)/(maxLo-minLo))*100;
-      const y = (1-(v.lat-minLa)/(maxLa-minLa))*100;
+      const {x,y} = proj(v);
       const cls = v.entity_type==='restaurant'?'eat':'stay';
-      return `<div class="mpin ${cls}" data-id="${v.id}" style="left:${x.toFixed(2)}%;top:calc(${y.toFixed(2)}% + 44px)"><div class="head"><span>${Math.round(v.composite_score)}</span></div></div>`;
+      return `<div class="mpin ${cls}" data-id="${v.id}" style="left:${x.toFixed(2)}%;top:calc(${y.toFixed(2)}% + 44px)"><div class="head"><span>${Math.round(v.composite_score)}</span></div><div class="badge">${typeIcon(v)}</div></div>`;
     }).join('');
+    renderRoute(proj);
+  }
+  function renderRoute(proj){
+    const mapEl=$('#map'), layer=$('#routeLayer');
+    const r=state.route, on = r && r.city===state.city && r.stops && r.stops.length>=2;
+    mapEl.classList.toggle('hasroute', !!on);
+    $('#mlegend').style.display = on?'none':'';
+    if(!on){ layer.innerHTML=''; return; }
+    const W=mapEl.clientWidth||360, H=mapEl.clientHeight||600;
+    const pts=r.stops.map(proj);
+    const px=pts.map(p=>({ x:p.x/100*W, y:p.y/100*H+44 }));
+    const d='M '+px.map(p=>`${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L ');
+    const legs=r.stops.map((s,i)=> i===0?0:haversine(r.stops[i-1],s));
+    const totalM=legs.reduce((a,b)=>a+b,0), totalMin=legs.slice(1).reduce((a,m)=>a+walkMin(m),0);
+    const markers=r.stops.map((s,i)=>`<div class="rstop ${s.custom?'custom':''}" data-id="${s.id||''}" style="left:${pts[i].x.toFixed(2)}%;top:calc(${pts[i].y.toFixed(2)}% + 44px)">${i+1}</div>`).join('');
+    layer.innerHTML = `<svg class="routesvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg>${markers}<div class="rbar"><div class="rt"><div class="r1">A day in ${esc(r.city)}</div><div class="r2">${r.stops.length} stops · ~${totalMin} min walk · ${fmtDist(totalM)}</div></div><button class="clearr" id="clearRoute">Clear</button></div>`;
+    $('#clearRoute').addEventListener('click',()=>{ state.route=null; renderMap(); });
   }
 
   /* ---------- RANKINGS ---------- */
@@ -369,7 +547,9 @@
     const cuisines = cuisinesFor(state.city);
     if(!cuisines.includes(state.rf.cuisine)) state.rf.cuisine='All';
     const cuiRow = isR ? `<div class="frow"><span class="flabel">Cuisine</span>${cuisines.map(c=>`<button class="fchip ${state.rf.cuisine===c?'on':''}" data-f="cuisine" data-v="${c}">${c}</button>`).join('')}</div>`:'';
-    const costRow = `<div class="frow"><span class="flabel">Cost</span>${[0,1,2,3,4].map(c=>`<button class="fchip ${state.rf.cost===c?'on':''}" data-f="cost" data-v="${c}">${c===0?'Any':'$'.repeat(c)}</button>`).join('')}</div>`;
+    const costRow = `<div class="frow"><span class="flabel">Cost</span>`+
+      `<button class="fchip ${state.rf.cost.size===0?'on':''}" data-f="cost" data-v="0">Any</button>`+
+      [1,2,3,4].map(c=>`<button class="fchip ${state.rf.cost.has(c)?'on':''}" data-f="cost" data-v="${c}">${'$'.repeat(c)}</button>`).join('')+`</div>`;
     const ratRow = `<div class="frow"><span class="flabel">Rating</span>${[0,70,80,90].map(r=>`<button class="fchip ${state.rf.rating===r?'on':''}" data-f="rating" data-v="${r}">${r===0?'Any':r+'+'}</button>`).join('')}</div>`;
     $('#filters').innerHTML = cuiRow+costRow+ratRow;
   }
@@ -378,7 +558,7 @@
     renderFilters();
     let list = cityVenues(state.city).filter(v=>v.entity_type===state.entity).sort((a,b)=>a.rank-b.rank);
     if(state.entity==='restaurant' && state.rf.cuisine!=='All') list=list.filter(v=>(v.cuisine_tags||[]).includes(state.rf.cuisine));
-    if(state.rf.cost) list=list.filter(v=>v.price_level===state.rf.cost);
+    if(state.rf.cost.size) list=list.filter(v=>state.rf.cost.has(v.price_level));
     if(state.rf.rating) list=list.filter(v=>v.composite_score>=state.rf.rating);
     $('#listCount').textContent = list.length+' place'+(list.length===1?'':'s');
     $('#cards').innerHTML = list.map(v=>cardHTML(v,{showRank:true,medal:true})).join('') ||
@@ -390,18 +570,216 @@
     const counts={}; SEED.venues.forEach(v=>counts[v.city]=(counts[v.city]||0)+1);
     container.innerHTML = SEED.cities.map(c=>`<button data-city="${c}" class="${c===state.city?'active':''}">${c}<span class="count">${counts[c]}</span></button>`).join('');
   }
-  function renderChips(){
-    $('#cityChips').innerHTML = SEED.cities.map(c=>`<button class="chip" data-q="${c}">◈ ${c}</button>`).join('');
-    $('#cuisineChips').innerHTML = ['Sushi','BBQ','Italian','Seafood','Steakhouse','Ramen','French','Tacos'].map(c=>`<button class="chip" data-q="${c}">▦ ${c}</button>`).join('');
+  /* ---------- PLAN (simulated conversational planner) ---------- */
+  const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const uid = () => Math.random().toString(36).slice(2,9);
+  const cap = s => String(s).replace(/\b\w/g, m=>m.toUpperCase());
+  const PSTORE = 'fg_plan_v1';
+  const plan = { chats:[], folders:[], activeId:null };
+  const customVenues = [];
+
+  function pSave(){ try{ localStorage.setItem(PSTORE, JSON.stringify({chats:plan.chats, folders:plan.folders, activeId:plan.activeId, custom:customVenues})); }catch(e){} }
+  function pLoad(){ try{ const s=JSON.parse(localStorage.getItem(PSTORE)); if(!s) return;
+    (s.custom||[]).forEach(v=>{ v.custom=true; if(!byId.has(v.id)){ byId.set(v.id,v); customVenues.push(v); } });
+    plan.chats=s.chats||[]; plan.folders=s.folders||[]; plan.activeId=s.activeId||null; }catch(e){} }
+
+  function activeChat(){ return plan.chats.find(c=>c.id===plan.activeId) || null; }
+  function touch(c){ c.updatedAt=Date.now(); }
+  function pushUser(c,text){ c.messages.push({role:'user',type:'text',text}); touch(c); }
+  function pushAI(c,msg){ c.messages.push(Object.assign({role:'ai'},msg)); touch(c); }
+  function newChat(){ const c={id:uid(),title:'New plan',folderId:null,city:null,messages:[],route:null,flow:null,createdAt:Date.now(),updatedAt:Date.now()}; plan.chats.unshift(c); plan.activeId=c.id; greet(c); pSave(); renderPlan(); }
+  function greet(c){ pushAI(c,{type:'text',lead:true,text:"Hi — I'm your FoodGrump planner. Name a city and what you're after: a walkable food crawl, a specific place, or somewhere you already love and want to save. Try “Plan a breakfast-to-dinner walk in Tokyo.”"}); }
+  function autoTitle(c,text){ if(c.title==='New plan'){ const t=text.trim().replace(/\s+/g,' '); c.title = t.length>42? t.slice(0,42)+'…' : t; } }
+
+  /* intent parsing */
+  const STOP_DEFS = [
+    {cat:'breakfast', label:'Breakfast', re:/\b(breakfast|brunch)\b/, data:true, bias:'casual'},
+    {cat:'coffee',    label:'Coffee',    re:/\b(coffee|cafe|café|espresso|latte)\b/, data:false},
+    {cat:'lunch',     label:'Lunch',     re:/\b(lunch|sandwich|deli|midday)\b/, data:true, bias:'casual'},
+    {cat:'dessert',   label:'Sweets',    re:/\b(ice ?cream|gelato|dessert|sweets?|bakery|pastr|donut|cake)\b/, data:false},
+    {cat:'drinks',    label:'Drinks',    re:/\b(drinks?|bar|cocktails?|wine|beer|nightcap)\b/, data:false},
+    {cat:'dinner',    label:'Dinner',    re:/\b(dinner|supper|dine)\b/, data:true, bias:'top'},
+    {cat:'hotel',     label:'Hotel',     re:/\b(hotel|stay|lodging|room)\b/, data:true},
+  ];
+  function detectCity(text){ const t=' '+text.toLowerCase()+' '; return SEED.cities.find(c=>t.includes(c.toLowerCase()))||null; }
+  function extractStops(text){ const t=text.toLowerCase(); const found=[]; STOP_DEFS.forEach(d=>{ const m=t.match(d.re); if(m) found.push({d, idx:m.index}); }); found.sort((a,b)=>a.idx-b.idx); const seen=new Set(); const out=[]; found.forEach(f=>{ if(!seen.has(f.d.cat)){ seen.add(f.d.cat); out.push(f.d); } }); return out; }
+  function classify(text){ const t=text.toLowerCase(); const stops=extractStops(text); const routey=/\b(plan|walk|crawl|itinerary|route|tour|day|stroll|around|explore|wander)\b/.test(t);
+    if(stops.length>=2 || (routey && stops.length>=1)) return {intent:'route', stops};
+    if(/\b(add|save|remember)\b/.test(t)) return {intent:'add'};
+    if(stops.length===1 || /\b(find|show|recommend|best|top|where|search|suggest|looking)\b/.test(t)) return {intent:'find', stops};
+    return {intent:'unknown', stops};
   }
-  function renderSearch(){
-    const q=state.search.trim().toLowerCase(), browse=q.length===0;
-    document.querySelectorAll('#screen-search .section-label, #screen-search .chips').forEach(el=>el.style.display=browse?'':'none');
-    if(browse){ $('#searchResults').innerHTML=''; return; }
-    const res=SEED.venues.filter(v=>{const hay=[v.name,v.city,v.neighborhood||'',v.hotel_brand||''].concat(v.cuisine_tags||[],v.tags||[]).join(' ').toLowerCase();return hay.includes(q);})
-      .sort((a,b)=>b.composite_score-a.composite_score).slice(0,30);
-    $('#searchResults').innerHTML = res.length? `<div class="section-label">${res.length} result${res.length>1?'s':''}</div>`+res.map(v=>cardHTML(v,{showCity:true})).join('')
-      : `<div class="empty"><div class="big">No matches for “${state.search}”</div>Try a city or cuisine.</div>`;
+
+  /* geo helpers */
+  function haversine(a,b){ const R=6371000, toR=x=>x*Math.PI/180; const dLa=toR(b.lat-a.lat), dLo=toR(b.lng-a.lng), la1=toR(a.lat), la2=toR(b.lat); const h=Math.sin(dLa/2)**2 + Math.cos(la1)*Math.cos(la2)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.min(1,Math.sqrt(h))); }
+  function nearest(pool, pt){ let best=null,bd=Infinity; pool.forEach(v=>{ const d=haversine(v,pt); if(d<bd){bd=d;best=v;} }); return best; }
+  function cityCentroid(city){ const vs=cityVenues(city).filter(v=>v.lat!=null); const la=vs.reduce((s,v)=>s+v.lat,0)/vs.length, lo=vs.reduce((s,v)=>s+v.lng,0)/vs.length; return {lat:la,lng:lo}; }
+  function walkMin(m){ return Math.max(1, Math.round(m/1000/4.8*60*1.3)); }
+  function fmtDist(m){ return m>=950? (m/1000).toFixed(1)+' km' : Math.round(m/10)*10+' m'; }
+
+  /* route flow */
+  function startRoute(c, stops, city){
+    if(!stops.length) stops = ['breakfast','lunch','dinner'].map(cat=>STOP_DEFS.find(d=>d.cat===cat));
+    c.flow = { goal:'route', cats:stops.map(d=>d.cat), city: city||c.city||null, spread:null, await:null };
+    const named = stops.map(d=>d.label.toLowerCase()).join(', ');
+    pushAI(c,{type:'text',lead:true,text:`Lovely — a ${stops.length}-stop day: ${named}. Two quick questions and I'll route it.`});
+    if(!c.flow.city) askCity(c); else askSpread(c);
+  }
+  function askCity(c){ c.flow.await='city'; pushAI(c,{type:'clarify',key:'city',text:'Which city are you exploring?',options:SEED.cities.map(x=>({label:x,value:x}))}); }
+  function askSpread(c){ c.flow.await='spread'; pushAI(c,{type:'clarify',key:'spread',text:'Keep it tight and walkable, or range wider for the very best spots?',options:[{label:'Keep it walkable',value:'walkable'},{label:'Range wider',value:'wide'}]}); }
+  function customStop(def){ return {custom:true, cat:def.cat, label:def.label, name:def.label+' — your pick', sub:'Not in our ratings yet', lat:null, lng:null}; }
+  function buildItinerary(c){
+    const city=c.flow.city; c.city=city; const cats=c.flow.cats, spread=c.flow.spread;
+    const rPool=cityVenues(city).filter(v=>v.entity_type==='restaurant'&&v.lat!=null).sort((a,b)=>b.composite_score-a.composite_score);
+    const hPool=cityVenues(city).filter(v=>v.entity_type==='hotel'&&v.lat!=null).sort((a,b)=>b.composite_score-a.composite_score);
+    const used=new Set(); const stops=[]; let prev=null;
+    cats.forEach(cat=>{ const def=STOP_DEFS.find(d=>d.cat===cat);
+      if(def.data){ let cand=(cat==='hotel'?hPool:rPool).filter(v=>!used.has(v.id));
+        if(def.bias==='casual'){ const c2=cand.filter(v=>v.price_level&&v.price_level<=2); if(c2.length) cand=c2; }
+        if(def.bias==='top' && spread==='wide'){ const c2=cand.filter(v=>v.price_level>=3); if(c2.length) cand=c2; }
+        const pick = (spread==='walkable'&&prev)? nearest(cand,prev) : cand[0];
+        if(pick){ used.add(pick.id); stops.push({custom:false, id:pick.id, cat, label:def.label, name:pick.name, sub:pick.neighborhood||city, score:Math.round(pick.composite_score), lat:pick.lat, lng:pick.lng}); prev={lat:pick.lat,lng:pick.lng}; }
+        else stops.push(customStop(def));
+      } else stops.push(customStop(def));
+    });
+    fillCustomCoords(stops, city);
+    const legs=stops.map((s,i)=> i===0?null:{m:haversine(stops[i-1],s), min:walkMin(haversine(stops[i-1],s))});
+    c.flow=null;
+    pushAI(c,{type:'itinerary', city, stops, legs, confirmed:false});
+  }
+  function fillCustomCoords(stops, city){ const cen=cityCentroid(city);
+    stops.forEach((s,i)=>{ if(s.lat!=null) return;
+      let before=null, after=null;
+      for(let j=i-1;j>=0;j--){ if(stops[j].lat!=null){before=stops[j];break;} }
+      for(let j=i+1;j<stops.length;j++){ if(stops[j].lat!=null){after=stops[j];break;} }
+      const base = before&&after? {lat:(before.lat+after.lat)/2, lng:(before.lng+after.lng)/2} : (before||after||cen);
+      s.lat=base.lat + (Math.random()-0.5)*0.004; s.lng=base.lng + (Math.random()-0.5)*0.004;
+    });
+  }
+
+  /* find & add */
+  const STOP_WORDS=new Set('a an the in of for me my best find show recommend top where is are to good great place places near around some any looking i want need with on at and or plan can you please spots spot'.split(' '));
+  function tokenize(s){ return s.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>2 && !STOP_WORDS.has(w)); }
+  function doFind(c, text){
+    const city=detectCity(text);
+    const toks=tokenize(text).filter(w=>!SEED.cities.some(ci=>ci.toLowerCase().includes(w)));
+    const pool = city? SEED.venues.filter(v=>v.city===city) : SEED.venues;
+    let res = pool.filter(v=>{ const hay=[v.name,v.neighborhood||'',v.hotel_brand||''].concat(v.cuisine_tags||[],v.tags||[]).join(' ').toLowerCase(); return toks.length? toks.some(w=>hay.includes(w)) : true; })
+      .sort((a,b)=>b.composite_score-a.composite_score);
+    res = res.slice(0, city&&!toks.length?5:4);
+    if(res.length){ pushAI(c,{type:'text',text:`Here${city?' in '+city:''} ${res.length===1?'is the top match':'are the top matches'} — tap any to see details or save it.`}); pushAI(c,{type:'venues', ids:res.map(v=>v.id)}); pushAI(c,{type:'text',text:'Not what you meant? Say “add [name] in [city]” and I\'ll keep it on your list even if the guide doesn\'t rate it yet.'}); }
+    else pushAI(c,{type:'text',text:'That\'s not in the guide yet — but you can still keep it. Reply “add [name] in [city]” and I\'ll save it to your Want to Go list.'});
+  }
+  function startAdd(c, text){
+    const m=text.match(/\b(?:add|save|remember)\b\s+(.+)$/i); let rest=m?m[1].trim():'';
+    let city=null; const cm=rest.match(/\s+in\s+([a-z .'-]+)$/i); if(cm){ city=detectCity(cm[1])||cap(cm[1].trim()); rest=rest.slice(0,cm.index).trim(); }
+    city = city || detectCity(text) || c.city;
+    const name=rest.replace(/[.,]$/,'').trim();
+    if(!name){ pushAI(c,{type:'text',text:'Happy to — what\'s the place called? For example: “add Blue Bottle Coffee in San Francisco”.'}); return; }
+    const type=/\b(hotel|inn|resort|suites?|lodge|hostel)\b/i.test(name)?'hotel':'restaurant';
+    const v={ id:'custom-'+uid(), entity_type:type, name:cap(name), city:city||'Your city', neighborhood:null, lat:null, lng:null, price_level:0, cuisine_tags:[], hotel_brand:null, tags:['Your pick'], blurb:'Saved by you — not yet rated by the guide.', composite_score:0, rank:0, reservations:[], recommendations:[], custom:true };
+    byId.set(v.id,v); customVenues.push(v); state.want.add(v.id); if(city) c.city=city;
+    pushAI(c,{type:'text',text:`Added ${v.name}${city?' · '+city:''} to your Want to Go list. No critic score yet — that's fine, it's yours to keep.`});
+    pushAI(c,{type:'venues', ids:[v.id]});
+  }
+
+  /* main entry */
+  function planSend(text){ text=(text||'').trim(); if(!text) return; let c=activeChat(); if(!c){ newChat(); c=activeChat(); }
+    pushUser(c,text); autoTitle(c,text);
+    if(c.flow && c.flow.await==='city'){ const city=detectCity(text); if(city){ c.flow.city=city; c.flow.await=null; askSpread(c); } else { pushAI(c,{type:'text',text:'I don\'t have that city in the guide yet — pick one:'}); askCity(c); } pSave(); renderPlan(); return; }
+    if(c.flow && c.flow.await==='spread'){ c.flow.spread=/wide|spread|best|wider|far/i.test(text)?'wide':'walkable'; c.flow.await=null; buildItinerary(c); pSave(); renderPlan(); return; }
+    const r=classify(text);
+    if(r.intent==='route') startRoute(c, r.stops, detectCity(text));
+    else if(r.intent==='add') startAdd(c, text);
+    else if(r.intent==='find') doFind(c, text);
+    else pushAI(c,{type:'text',text:'I can plan a walkable day, find a specific spot, or save a place you name. Try “a coffee, lunch and dinner walk in London”, “best sushi in New York”, or “add Joe\'s Pizza in New York”.'});
+    pSave(); renderPlan();
+  }
+
+  /* clarify / confirm handlers */
+  function onClarify(mi, value){ const c=activeChat(); const m=c.messages[mi]; if(!m||m.answer!=null) return; m.answer=value; pushUser(c,value);
+    if(m.key==='city'){ c.flow=c.flow||{goal:'route',cats:['breakfast','lunch','dinner'],city:null,spread:null}; c.flow.city=value; c.flow.await=null; askSpread(c); }
+    else if(m.key==='spread'){ c.flow=c.flow||{goal:'route',cats:['breakfast','lunch','dinner'],city:c.city,spread:null}; c.flow.spread=value; c.flow.await=null; buildItinerary(c); }
+    pSave(); renderPlan();
+  }
+  function onConfirm(mi){ const c=activeChat(); const m=c.messages[mi]; if(!m||m.confirmed) return; m.confirmed=true; c.route={city:m.city, stops:m.stops}; pushAI(c,{type:'route-ready', text:'All set. I\'ve mapped the walk with estimated times — want to see the route on Explore?'}); pSave(); renderPlan(); }
+  function onEdit(mi){ const c=activeChat(); pushAI(c,{type:'text',text:'Sure — tell me the change: swap a stop (“make dinner cheaper”), add one (“add a coffee stop”), or change the city, and I\'ll rebuild it.'}); pSave(); renderPlan(); }
+  function onShowRoute(){ const c=activeChat(); if(!c||!c.route) return; state.route=c.route; state.city=c.route.city; setTab('explore'); renderCityList($('#citylist')); renderCityList($('#mcitylist')); }
+
+  /* rendering */
+  function renderPlan(){ renderThread(); renderPlanHeader(); renderDrawer(); }
+  function renderPlanHeader(){ const c=activeChat(); $('#planTitleText').textContent = c? c.title : 'New plan'; $('#planSub').textContent = c? (c.city? c.city+(c.route?' · route ready':'') : (c.messages.length>1?'draft':'')) : ''; }
+  function msgHTML(m, mi){
+    if(m.role==='user') return `<div class="msg user"><div class="bubble">${esc(m.text)}</div></div>`;
+    let inner='';
+    if(m.type==='text') inner=`<div class="bubble ${m.lead?'lead':''}">${esc(m.text)}</div>`;
+    else if(m.type==='clarify'){ const done=m.answer!=null; inner=`<div class="bubble">${esc(m.text)}</div><div class="qopts ${done?'done':''}">${m.options.map(o=>`<button class="qopt ${done&&m.answer===o.value?'picked':''}" data-clar="${mi}" data-val="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div>`; }
+    else if(m.type==='venues') inner=`<div class="reslist">${m.ids.map(id=>byId.get(id)).filter(Boolean).map(v=>cardHTML(v,{showCity:true})).join('')}</div>`;
+    else if(m.type==='itinerary') inner=itinHTML(m,mi);
+    else if(m.type==='route-ready') inner=`<div class="bubble">${esc(m.text)}</div><button class="maproute-cta" data-showroute="1">◈ Show the route on Explore</button>`;
+    return `<div class="msg ai"><span class="avatarmini">G</span><div class="aiwrap">${inner}</div></div>`;
+  }
+  function itinHTML(m, mi){
+    const real=m.legs.filter(Boolean); const total=real.reduce((s,l)=>s+l.m,0), totMin=real.reduce((s,l)=>s+l.min,0);
+    const steps=m.stops.map((s,i)=>{
+      const leg = i>0 && m.legs[i]? `<div class="ileg">↳ ${fmtDist(m.legs[i].m)} · ~${m.legs[i].min} min walk</div>`:'';
+      const sc = s.custom? `<div class="score na">✦</div>` : `<div class="score ${scoreClass(s.score)}">${s.score}</div>`;
+      return leg + `<div class="istep ${s.custom?'custom':''}"><div class="num">${i+1}</div><div class="ib"><div class="kind">${esc(s.label)}</div><div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.sub)}</div></div>${sc}</div>`;
+    }).join('');
+    return `<div class="itin"><div class="ihead"><span class="t">A day in ${esc(m.city)}</span><span class="m">${m.stops.length} stops · ~${totMin} min · ${fmtDist(total)}</span></div>${steps}<div class="iactions ${m.confirmed?'done':''}"><button class="confirm" data-confirm="${mi}">${m.confirmed?'Confirmed ✓':'Looks good — confirm'}</button><button class="edit" data-edit="${mi}">Change something</button></div></div>`;
+  }
+  function renderThread(){ const c=activeChat(); const t=$('#thread'); if(!c){ t.innerHTML=''; return; } t.innerHTML=c.messages.map((m,i)=>msgHTML(m,i)).join(''); t.scrollTop=t.scrollHeight; }
+  function renderDrawer(){ const el=$('#dwlist'); if(!plan.chats.length){ el.innerHTML='<div class="dwempty"><div class="big">No plans yet</div>Start one from the composer.</div>'; return; }
+    const rows=fid=>plan.chats.filter(c=>c.folderId===fid).map(chatRowHTML).join('');
+    let html='';
+    plan.folders.forEach(f=>{ const n=plan.chats.filter(c=>c.folderId===f.id).length;
+      html+=`<div class="folder ${f.collapsed?'collapsed':''}"><div class="fhead"><span class="fchev" data-fold="${f.id}">▾</span>${f.renaming?`<input class="frename" data-frn="${f.id}" value="${esc(f.name)}" />`:`<span class="fname" data-frename="${f.id}">${esc(f.name)}</span>`}<span class="fcount">${n}</span></div><div class="fitems">${rows(f.id)||'<div class="ileg" style="padding-left:6px">Empty — move a chat here</div>'}</div></div>`;
+    });
+    html+=rows(null);
+    el.innerHTML=html;
+  }
+  function chatRowHTML(c){ const sub=[c.city, c.route?'route':'chat'].filter(Boolean).join(' · ');
+    if(c.renaming) return `<div class="chatrow ${c.id===plan.activeId?'active':''}"><input class="frename" data-crn="${c.id}" value="${esc(c.title)}" /></div>`;
+    const menu = c.menu? `<div class="rowmenu"><button data-ren="${c.id}">Rename</button>${plan.folders.map(f=>`<button data-mv="${c.id}|${f.id}">→ ${esc(f.name)}</button>`).join('')}${c.folderId?`<button data-mv="${c.id}|">Ungroup</button>`:''}<button class="danger" data-del="${c.id}">Delete</button></div>`:'';
+    return `<div class="chatrow ${c.id===plan.activeId?'active':''}" data-open="${c.id}"><div class="ci"><div class="ct">${esc(c.title)}</div><div class="cs">${esc(sub)}</div></div><button class="more" data-more="${c.id}">⋯</button></div>${menu}`;
+  }
+
+  function bindPlan(){
+    const box=$('#cbox'), send=$('#csend');
+    box.classList.add('cbox');
+    const sync=()=>{ send.disabled=!box.value.trim(); box.style.height='auto'; box.style.height=Math.min(box.scrollHeight,96)+'px'; };
+    const fire=()=>{ const v=box.value; box.value=''; sync(); planSend(v); };
+    box.addEventListener('input',sync); sync();
+    send.addEventListener('click',fire);
+    box.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); fire(); } });
+    $('#pchips').innerHTML=['Plan a breakfast-to-dinner walk in Tokyo','Best sushi in New York','Coffee, lunch & dinner in London','Add a place I love'].map(s=>`<button class="pchip">${esc(s)}</button>`).join('');
+    $('#pchips').addEventListener('click',e=>{ const b=e.target.closest('.pchip'); if(!b) return; if(b.textContent==='Add a place I love'){ box.value='Add '; sync(); box.focus(); return; } planSend(b.textContent); });
+    $('#planNew').addEventListener('click',()=>newChat());
+    $('#planHist').addEventListener('click',()=>{ $('#drawer').classList.add('open'); renderDrawer(); });
+    $('#drawerScrim').addEventListener('click',()=>$('#drawer').classList.remove('open'));
+    $('#newChat').addEventListener('click',()=>{ newChat(); $('#drawer').classList.remove('open'); });
+    $('#newFolder').addEventListener('click',()=>{ plan.folders.push({id:uid(),name:'New folder',renaming:true,collapsed:false}); pSave(); renderDrawer(); const inp=$('#dwlist .frename'); if(inp){ inp.focus(); inp.select(); } });
+
+    $('#thread').addEventListener('click',e=>{
+      const q=e.target.closest('[data-clar]'); if(q){ onClarify(+q.dataset.clar, q.dataset.val); return; }
+      const cf=e.target.closest('[data-confirm]'); if(cf){ onConfirm(+cf.dataset.confirm); return; }
+      const ed=e.target.closest('[data-edit]'); if(ed){ onEdit(+ed.dataset.edit); return; }
+      const sr=e.target.closest('[data-showroute]'); if(sr){ onShowRoute(); return; }
+    });
+
+    $('#dwlist').addEventListener('click',e=>{
+      const fold=e.target.closest('[data-fold]'); if(fold){ const f=plan.folders.find(x=>x.id===fold.dataset.fold); f.collapsed=!f.collapsed; pSave(); renderDrawer(); return; }
+      const fr=e.target.closest('[data-frename]'); if(fr){ plan.folders.forEach(x=>x.renaming=false); const f=plan.folders.find(x=>x.id===fr.dataset.frename); f.renaming=true; renderDrawer(); const inp=$('#dwlist .frename'); if(inp){ inp.focus(); inp.select(); } return; }
+      const more=e.target.closest('[data-more]'); if(more){ const c=plan.chats.find(x=>x.id===more.dataset.more); const wasOpen=c.menu; plan.chats.forEach(x=>x.menu=false); c.menu=!wasOpen; renderDrawer(); return; }
+      const ren=e.target.closest('[data-ren]'); if(ren){ const c=plan.chats.find(x=>x.id===ren.dataset.ren); c.menu=false; c.renaming=true; renderDrawer(); const inp=$('#dwlist .frename'); if(inp){ inp.focus(); inp.select(); } return; }
+      const mv=e.target.closest('[data-mv]'); if(mv){ const [cid,fid]=mv.dataset.mv.split('|'); const c=plan.chats.find(x=>x.id===cid); c.folderId=fid||null; c.menu=false; pSave(); renderDrawer(); return; }
+      const del=e.target.closest('[data-del]'); if(del){ const cid=del.dataset.del; plan.chats=plan.chats.filter(x=>x.id!==cid); if(plan.activeId===cid) plan.activeId=plan.chats[0]?plan.chats[0].id:null; pSave(); if(!plan.activeId){ newChat(); } else { renderPlan(); } return; }
+      const open=e.target.closest('[data-open]'); if(open){ plan.activeId=open.dataset.open; const c=activeChat(); state.route=c.route||null; pSave(); renderPlan(); $('#drawer').classList.remove('open'); return; }
+    });
+    const commit=e=>{ const fr=e.target.closest&&e.target.closest('[data-frn]'); if(fr){ const f=plan.folders.find(x=>x.id===fr.dataset.frn); if(f){ f.name=e.target.value.trim()||f.name; f.renaming=false; pSave(); renderDrawer(); } }
+      const cr=e.target.closest&&e.target.closest('[data-crn]'); if(cr){ const c=plan.chats.find(x=>x.id===cr.dataset.crn); if(c){ c.title=e.target.value.trim()||c.title; c.renaming=false; pSave(); renderDrawer(); renderPlanHeader(); } } };
+    $('#dwlist').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); commit(e); } });
+    $('#dwlist').addEventListener('blur',commit,true);
   }
 
   /* ---------- MY LIST ---------- */
@@ -435,9 +813,10 @@
   function openDetail(id){
     const v=byId.get(id); if(!v) return;
     $('#detailGlyph').textContent = v.entity_type==='restaurant'?'✦':'⌂';
-    $('#dName').textContent=v.name; $('#dSub').textContent=`${v.city} · ${priceDots(v.price_level)}`;
-    $('#dRank').textContent = v.rank?`#${v.rank} in ${v.city}`:'';
-    const sc=Math.round(v.composite_score); const ds=$('#dScore'); ds.textContent=sc; ds.className='score '+scoreClass(sc);
+    $('#dName').textContent=v.name; $('#dSub').textContent = v.price_level ? `${v.city} · ${priceDots(v.price_level)}` : v.city;
+    $('#dRank').textContent = v.rank?`#${v.rank} in ${v.city}`:(v.custom?'Saved by you':'');
+    const hasScore=v.composite_score>0; const sc=hasScore?Math.round(v.composite_score):null;
+    const ds=$('#dScore'); ds.textContent=hasScore?sc:'✦'; ds.className='score '+(hasScore?scoreClass(sc):'na');
     $('#dBlurb').textContent=v.blurb||'';
     $('#dCta').textContent = v.reservations&&v.reservations.length ? (v.entity_type==='restaurant'?'Reserve':'Book') : 'View on Maps';
     $('#dSources').innerHTML=(v.recommendations||[]).map(r=>`<div class="src"><span class="dot" style="background:${SOURCE_COLORS[r.source]||'#888'}"></span><div class="lab"><div class="s1">${r.source_label}</div>${r.snippet&&r.snippet!==r.rating_display?`<div class="s2">${r.snippet}</div>`:''}</div><div class="rt"><div class="r1">${r.rating_display}</div>${r.weight>0?`<div class="r2">${Math.round(r.weight*100)}%</div>`:''}</div></div>`).join('');
@@ -457,19 +836,19 @@
     document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
     $('#screen-explore').style.display = tab==='explore'?'':'none';
     $('#screen-rankings').style.display = tab==='rankings'?'':'none';
-    $('#screen-search').style.display = tab==='search'?'':'none';
+    $('#screen-plan').style.display = tab==='plan'?'':'none';
     $('#screen-mylist').style.display = tab==='mylist'?'':'none';
     if(tab==='explore') renderMap();
     if(tab==='rankings') renderRankings();
-    if(tab==='search') renderSearch();
+    if(tab==='plan') renderPlan();
     if(tab==='mylist') renderMyList();
   }
 
   /* ---------- EVENTS ---------- */
   document.addEventListener('click', e=>{
     const pin=e.target.closest('.mpin'); if(pin){ openDetail(pin.dataset.id); return; }
+    const rstop=e.target.closest('.rstop'); if(rstop){ if(rstop.dataset.id) openDetail(rstop.dataset.id); return; }
     const card=e.target.closest('.card'); if(card){ openDetail(card.dataset.id); return; }
-    const chip=e.target.closest('.chip'); if(chip){ state.search=chip.dataset.q; $('#searchInput').value=chip.dataset.q; renderSearch(); return; }
   });
   // map pin tooltip
   $('#pins').addEventListener('mouseover', e=>{ const p=e.target.closest('.mpin'); if(!p)return; const v=byId.get(p.dataset.id);
@@ -488,7 +867,11 @@
 
   $('#mapSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.mapEntity=b.dataset.e;document.querySelectorAll('#mapSeg button').forEach(x=>x.classList.toggle('active',x===b));renderMap();});
   $('#entitySeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.entity=b.dataset.e;document.querySelectorAll('#entitySeg button').forEach(x=>x.classList.toggle('active',x===b));renderRankings();});
-  $('#filters').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;const f=b.dataset.f;let val=b.dataset.v;if(f==='cost'||f==='rating')val=+val;state.rf[f]=val;renderRankings();});
+  $('#filters').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;const f=b.dataset.f;
+    if(f==='cost'){const val=+b.dataset.v; if(val===0){state.rf.cost.clear();} else {state.rf.cost.has(val)?state.rf.cost.delete(val):state.rf.cost.add(val);}}
+    else if(f==='rating'){state.rf.rating=+b.dataset.v;}
+    else {state.rf[f]=b.dataset.v;}
+    renderRankings();});
   $('#visitedFilters').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;state.vf[b.dataset.vf]=b.dataset.v;renderMyList();});
   $('#mylistSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.mylistTab=b.dataset.p;document.querySelectorAll('#mylistSeg button').forEach(x=>x.classList.toggle('active',x===b));renderMyList();});
   $('#tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab);});
@@ -496,11 +879,16 @@
   $('#dWant').addEventListener('click',()=>{const id=$('#detail').dataset.id; state.want.has(id)?state.want.delete(id):state.want.add(id); syncDetail(id);});
   $('#vbtns').addEventListener('click',e=>{const b=e.target.closest('.vbtn');if(!b)return;const id=$('#detail').dataset.id;
     if(state.visited.get(id)===b.dataset.v) state.visited.delete(id); else state.visited.set(id,b.dataset.v); syncDetail(id);});
-  $('#searchInput').addEventListener('input',e=>{state.search=e.target.value;renderSearch();});
 
   function flipTheme(){const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',cur==='dark'?'light':'dark');}
   $('#btnTheme').addEventListener('click',flipTheme); $('#themeMini').addEventListener('click',flipTheme);
   $('#btnShuffle').addEventListener('click',()=>{const i=SEED.cities.indexOf(state.city);state.city=SEED.cities[(i+1)%SEED.cities.length];setTab('explore');renderCityList($('#citylist'));renderCityList($('#mcitylist'));});
 
-  renderCityList($('#citylist')); renderCityList($('#mcitylist')); renderChips(); setTab('explore');
+  $('#mlegend').innerHTML =
+    `<div class="li"><span class="sw" style="background:var(--pine)">${ICONS.fork}</span>Restaurants</div>`+
+    `<div class="li"><span class="sw" style="background:var(--brass)">${ICONS.bed}</span>Hotels</div>`;
+  pLoad(); bindPlan();
+  if(!plan.chats.length) newChat(); else if(!activeChat()) plan.activeId=plan.chats[0].id;
+  renderPlan();
+  renderCityList($('#citylist')); renderCityList($('#mcitylist')); setTab('explore');
 </script>
