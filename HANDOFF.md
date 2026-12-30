@@ -48,12 +48,28 @@ serif venue names, cool green-biased paper neutral, full light/dark. Screens:
    real map imagery can't even be baked in here. In the live Expo web app the map runs
    in the end-user's browser, so a real Google Map (with an API key) belongs there.
    The artifact keeps the stylized map with real relative pin geography.
+   **Done in the live app (2026-12-30):** Explore is a map. Web = MapLibre with OpenFreeMap
+   streets (no API key, commercial use allowed, attribution must stay visible) in
+   `components/VenueMap.web.tsx`. Native = `react-native-maps` in `components/VenueMap.tsx`,
+   not yet run on a device; Android builds will need a Google Maps key.
+   `npm install` copies the map's worker file into `mobile/public/`.
 4. Plan tab → **prototype uses a simulated (heuristic) planner**; the real, LLM-powered
    version is an **app-build** task (see below). Only `downloads` + `mcp` capabilities are
    available to artifacts — there is **no LLM capability** and no network, so a genuine
    conversational AI, open-world venue search, and real directions cannot run in the artifact.
 
-## Plan tab — real app build (not the prototype)
+## Plan tab — what the live app has (2026-12-30)
+Plan replaced the Search tab (`/search` redirects to `/plan`). It is the prototype's rule-based
+planner: no model, no backend, no keys. Mikhail chose this over the Claude version for now.
+- `lib/planner/types.ts` has the `Planner` interface: one async turn, request in, reply out. A
+  server-backed planner replaces `rulePlanner` in one line of `lib/planStore.ts`.
+- `lib/planner/`: `parse.ts` reads messages, `itinerary.ts` picks stops, `geo.ts` estimates walks.
+- `lib/planStore.ts` keeps chats, folders and routes in device storage (`foodgrump-plan`).
+- `/explore?plan=<chat id>` draws a confirmed route. Lines and times are straight-line estimates.
+- Places the user adds are `custom: true` venues in `localStore` (`custom_places`), with no coordinates.
+- Coffee, sweets and drinks are open stops: the guide doesn't rate them, so their position is a guess.
+
+## Plan tab — Claude-powered version (later)
 When porting Plan into the live Expo app, make it genuinely Claude-powered:
 - **Conversation** = real Claude API (server-side; never ship the key in the client). The
   dataset (`seed.json` / API) is exposed to the model as a **tool**, not stuffed in the prompt.
@@ -67,13 +83,14 @@ When porting Plan into the live Expo app, make it genuinely Claude-powered:
   validate tool args, rate-limit, and keep API keys server-side only. "Very specific
   parameters to prevent prompt injection and other security risks."
 
-## Next task (not yet started)
+## Next task (partly done)
 **Port the prototype design into the real Expo app** so it deploys live:
-- Explore → real map (Explore currently uses a list; live app has `react-native-maps`,
-  which only renders on native — for web use a web map or a styled fallback).
-- Rankings → sticky header + cuisine/cost/rating filters.
-- Plan → the real Claude-powered planner (see "Plan tab — real app build" above).
-- Rename Profile → My List; Saved → Visited; add verdict + Visited filters.
+- Explore → **done** (2026-12-30): a real map, see decision 3 above.
+- Rankings → **done** (2026-12-30): sticky header + cuisine/cost/rating filters.
+- Plan → **done** (2026-12-30) with the rule-based planner. The Claude-powered one is still open.
+- My List → **done** (2026-12-30): Visited = verdicts + places marked visited. The old "saved"
+  storage key is kept so earlier saves carry over, and the route is still `/profile`.
+  Shared pieces for the next screens: `lib/theme.ts`, `PlaceCard`, `FilterRow`, `SegmentedControl`.
 - Real-app files: `mobile/app/(tabs)/*.tsx`, `mobile/app/venue/[id].tsx`,
   `mobile/components/*`, data via `mobile/lib/dataSource.ts` + `localData.ts` + `localStore.ts`.
 

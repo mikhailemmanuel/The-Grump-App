@@ -13,6 +13,7 @@ export interface VenueOut {
   entity_type: string;
   name: string;
   address?: string;
+  neighborhood?: string;
   city: string;
   country?: string;
   lat?: number;
@@ -25,11 +26,19 @@ export interface VenueOut {
   composite_score?: number;
   rank?: number;
   google_place_id?: string;
+  /** Added by the user; the guide doesn't rate it. */
+  custom?: boolean;
 }
 
 export interface VenueList {
   items: VenueOut[];
   total: number;
+}
+
+/** A place on your Visited list. No verdict means it was only marked visited. */
+export interface VisitedPlace {
+  venue: VenueOut;
+  verdict?: Verdict;
 }
 
 // ── Recommendations / Reservations ──────────────────────────────────────────
