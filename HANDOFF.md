@@ -48,6 +48,11 @@ serif venue names, cool green-biased paper neutral, full light/dark. Screens:
    real map imagery can't even be baked in here. In the live Expo web app the map runs
    in the end-user's browser, so a real Google Map (with an API key) belongs there.
    The artifact keeps the stylized map with real relative pin geography.
+   **Done in the live app (2026-12-30):** Explore is a map. Web = MapLibre with OpenFreeMap
+   streets (no API key, commercial use allowed, attribution must stay visible) in
+   `components/VenueMap.web.tsx`. Native = `react-native-maps` in `components/VenueMap.tsx`,
+   not yet run on a device; Android builds will need a Google Maps key.
+   `npm install` copies the map's worker file into `mobile/public/`.
 4. Plan tab → **prototype uses a simulated (heuristic) planner**; the real, LLM-powered
    version is an **app-build** task (see below). Only `downloads` + `mcp` capabilities are
    available to artifacts — there is **no LLM capability** and no network, so a genuine
