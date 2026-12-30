@@ -10,7 +10,7 @@ import type {
   VenueSummaryOut, CityRankingOut, ReviewOut,
 } from './types';
 import seedJson from './seed.json';
-import { getLocalReviews } from './localStore';
+import { getCustomPlaces, getLocalReviews } from './localStore';
 
 // ── Seed shape ───────────────────────────────────────────────────────
 interface SeedRec {
@@ -76,8 +76,10 @@ export function toVenueOut(v: SeedVenue): VenueOut {
   };
 }
 
-export function getSeedVenue(id: string): SeedVenue | undefined {
-  return byId.get(id);
+/** A guide venue, or a place the user added. */
+export function findVenue(id: string): VenueOut | undefined {
+  const v = byId.get(id);
+  return v ? toVenueOut(v) : getCustomPlaces().find((p) => p.id === id);
 }
 
 function sortVenues(list: SeedVenue[], sortBy?: string): SeedVenue[] {
@@ -110,9 +112,9 @@ export async function getVenues(params?: {
 }
 
 export async function getVenue(id: string): Promise<VenueOut> {
-  const v = byId.get(id);
+  const v = findVenue(id);
   if (!v) throw new Error('Venue not found');
-  return toVenueOut(v);
+  return v;
 }
 
 export async function searchVenues(params: {
@@ -190,15 +192,15 @@ export async function getVenueReservations(id: string): Promise<ReservationLinkO
 
 export async function getVenueSummary(id: string): Promise<VenueSummaryOut> {
   const v = byId.get(id);
-  if (!v) return { photo_count: 0, review_count: 0 };
-  const highlights = v.recommendations
+  if (!v && !findVenue(id)) return { photo_count: 0, review_count: 0 };
+  const highlights = (v?.recommendations ?? [])
     .slice(0, 4)
     .map((r) => `${r.source_label}: ${r.rating_display}`);
   const localReviews = getLocalReviews().filter((r) => r.venue_id === id);
   const sentiment: Record<string, number> = {};
   for (const r of localReviews) sentiment[r.verdict] = (sentiment[r.verdict] ?? 0) + 1;
   return {
-    ai_summary: v.blurb ?? undefined,
+    ai_summary: v ? v.blurb ?? undefined : 'Saved by you. The guide has not rated it yet.',
     highlights,
     sentiment_breakdown: localReviews.length ? sentiment : undefined,
     photo_count: 0,

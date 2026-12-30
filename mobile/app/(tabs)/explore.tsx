@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useVenues, useCities } from '../../lib/hooks';
 import { withCoords } from '../../lib/mapPlaces';
+import { routeSummary } from '../../lib/planner/geo';
+import { usePlans } from '../../lib/planStore';
 import { colors, serif } from '../../lib/theme';
 import ErrorState from '../../components/ErrorState';
 import { PIN_KINDS } from '../../components/MapPin';
@@ -25,10 +27,18 @@ export default function ExploreScreen() {
   const [show, setShow] = useState<Show>('all');
 
   const { data: cities, error: citiesError, refetch: refetchCities } = useCities();
-  const city = pickedCity || cities?.[0] || '';
+  // /explore?plan=<id> draws that plan's confirmed route.
+  const { plan } = useLocalSearchParams<{ plan?: string }>();
+  const route = usePlans().chats.find((c) => c.id === plan)?.route;
+  const city = route?.city || pickedCity || cities?.[0] || '';
   const { data, isLoading, error, refetch } = useVenues(undefined, city || undefined, { limit: 100 });
 
   const places = useMemo(() => (city ? withCoords(data?.items ?? []) : []), [city, data]);
+  const showCity = (next: string) => {
+    setPickedCity(next);
+    if (plan) router.setParams({ plan: undefined });
+  };
+
   const pins = show === 'all' ? places : places.filter((v) => v.entity_type === show);
 
   if (error || citiesError) {
@@ -42,7 +52,12 @@ export default function ExploreScreen() {
 
   return (
     <View style={styles.container}>
-      <VenueMap venues={pins} frame={places} onOpen={(id) => router.push(`/venue/${id}`)} />
+      <VenueMap
+        venues={pins}
+        frame={route?.stops ?? places}
+        route={route?.stops}
+        onOpen={(id) => router.push(`/venue/${id}`)}
+      />
 
       <View style={styles.controls}>
         <TouchableOpacity
@@ -64,7 +79,7 @@ export default function ExploreScreen() {
               <TouchableOpacity
                 key={c}
                 style={styles.cityOption}
-                onPress={() => { setPickedCity(c); setPickerOpen(false); }}
+                onPress={() => { showCity(c); setPickerOpen(false); }}
                 accessibilityRole="button"
               >
                 <Text style={[styles.cityOptionText, c === city && styles.cityOptionActive]}>{c}</Text>
@@ -82,16 +97,34 @@ export default function ExploreScreen() {
         )}
       </View>
 
-      <View style={styles.legend}>
-        {(['restaurant', 'hotel'] as const).map((type) => (
-          <View key={type} style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: PIN_KINDS[type].color }]}>
-              <Ionicons name={PIN_KINDS[type].icon} size={10} color="#FFFFFF" />
-            </View>
-            <Text style={styles.legendText}>{type === 'restaurant' ? 'Restaurants' : 'Hotels'}</Text>
+      {route ? (
+        <View style={styles.routeBar}>
+          <View style={styles.routeText}>
+            <Text style={styles.routeTitle} numberOfLines={1}>A day in {route.city}</Text>
+            <Text style={styles.routeSummary}>{routeSummary(route.stops)}</Text>
+            <Text style={styles.routeNote}>Estimates, not street directions.</Text>
           </View>
-        ))}
-      </View>
+          <TouchableOpacity
+            style={styles.clear}
+            onPress={() => showCity(route.city)}
+            accessibilityRole="button"
+            accessibilityLabel="Clear route"
+          >
+            <Text style={styles.clearText}>Clear</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.legend}>
+          {(['restaurant', 'hotel'] as const).map((type) => (
+            <View key={type} style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: PIN_KINDS[type].color }]}>
+                <Ionicons name={PIN_KINDS[type].icon} size={10} color="#FFFFFF" />
+              </View>
+              <Text style={styles.legendText}>{type === 'restaurant' ? 'Restaurants' : 'Hotels'}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -127,6 +160,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 10,
     pointerEvents: 'none',
   },
+  routeBar: {
+    position: 'absolute', left: 12, right: 56, bottom: 58, maxWidth: 440,
+    flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 10, paddingHorizontal: 12,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 12,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.14, shadowRadius: 12, elevation: 4,
+  },
+  routeText: { flex: 1, minWidth: 0 },
+  routeTitle: { fontFamily: serif, fontSize: 15, fontWeight: '600', color: colors.ink },
+  routeSummary: { fontSize: 12.5, color: colors.inkSoft, marginTop: 2 },
+  routeNote: { fontSize: 11, color: colors.inkSoft, marginTop: 2 },
+  clear: { borderWidth: 1, borderColor: colors.line, borderRadius: 9, paddingVertical: 9, paddingHorizontal: 12 },
+  clearText: { fontSize: 12.5, fontWeight: '700', color: colors.inkSoft },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   legendDot: { width: 17, height: 17, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   legendText: { fontSize: 11.5, fontWeight: '600', color: colors.inkSoft },

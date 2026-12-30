@@ -26,6 +26,8 @@ export interface VenueOut {
   composite_score?: number;
   rank?: number;
   google_place_id?: string;
+  /** Added by the user; the guide doesn't rate it. */
+  custom?: boolean;
 }
 
 export interface VenueList {

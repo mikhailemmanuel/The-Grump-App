@@ -12,7 +12,7 @@ const VERDICT_CHIPS: Record<Verdict, { label: string; color: string; backgroundC
 
 const MEDALS = ['①', '②', '③'];
 
-function scoreColor(score: number): string {
+export function scoreColor(score: number): string {
   if (score >= 90) return colors.scoreHigh;
   if (score >= 80) return colors.scoreMid;
   return colors.scoreLow;

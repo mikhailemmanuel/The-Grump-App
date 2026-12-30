@@ -2,13 +2,12 @@ import {
   useQuery,
   useMutation,
   useQueryClient,
-  keepPreviousData,
 } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import * as api from './api';
 import * as data from './dataSource';
 import * as localStore from './localStore';
-import { getCityCounts, getSeedVenue, toVenueOut } from './localData';
+import { findVenue, getCityCounts } from './localData';
 import { USE_LOCAL_DATA } from './config';
 import type { ReviewCreate, CustomListCreate, VenueOut, Verdict, VisitedPlace } from './types';
 
@@ -31,15 +30,6 @@ export function useVenue(id: string) {
     queryKey: ['venue', id] as const,
     queryFn: () => data.getVenue(id),
     enabled: !!id,
-  });
-}
-
-export function useSearch(query: string, entityType?: string) {
-  return useQuery({
-    queryKey: ['search', query, entityType] as const,
-    queryFn: () => data.searchVenues({ q: query, entity_type: entityType }),
-    enabled: query.trim().length > 0,
-    placeholderData: keepPreviousData,
   });
 }
 
@@ -104,10 +94,7 @@ export function useVenueReservations(id: string) {
 // In offline mode these read from device-local storage (no account needed).
 
 function localVenues(ids: string[]): VenueOut[] {
-  return ids
-    .map((id) => getSeedVenue(id))
-    .filter((v): v is NonNullable<typeof v> => !!v)
-    .map(toVenueOut);
+  return ids.map(findVenue).filter((v): v is VenueOut => !!v);
 }
 
 /** The backend returns bare venue ids for lists, so look the venues up. */

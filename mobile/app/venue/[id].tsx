@@ -147,7 +147,7 @@ export default function VenueDetailScreen() {
         <View style={styles.nameRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.name}>{venue.name}</Text>
-            <Text style={styles.meta}>{venue.city} · {priceDots}</Text>
+            <Text style={styles.meta}>{venue.city}{venue.price_level ? ` · ${priceDots}` : ''}</Text>
             <View style={styles.tags}>
               {tags.map((tag) => (
                 <View key={tag} style={styles.tag}><Text style={styles.tagText}>{tag}</Text></View>
@@ -155,7 +155,7 @@ export default function VenueDetailScreen() {
             </View>
           </View>
           <View style={styles.scoreCol}>
-            <ScoreBadge score={Math.round(venue.composite_score ?? 0)} size="large" />
+            {!venue.custom && <ScoreBadge score={Math.round(venue.composite_score ?? 0)} size="large" />}
             {venue.rank ? <Text style={styles.rankLabel}>#{venue.rank} in {venue.city}</Text> : null}
           </View>
         </View>
