@@ -1,167 +1,156 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../lib/auth';
-import { useUserWantToGo, useUserVisited, useUserSaved } from '../../lib/hooks';
+import { useUserWantToGo, useUserVisited } from '../../lib/hooks';
 import { USE_LOCAL_DATA } from '../../lib/config';
-import type { VenueOut } from '../../lib/types';
-import VenueCard from '../../components/VenueCard';
+import type { Verdict, VisitedPlace } from '../../lib/types';
+import { colors, serif } from '../../lib/theme';
+import ErrorState from '../../components/ErrorState';
+import FilterRow from '../../components/FilterRow';
+import LoadingState from '../../components/LoadingState';
+import PlaceCard from '../../components/PlaceCard';
+import SegmentedControl from '../../components/SegmentedControl';
 
-type SubTab = 'want_to_go' | 'visited' | 'saved';
-type SubFilter = 'all' | 'restaurant' | 'hotel';
+type ListTab = 'want' | 'visited';
+type TypeFilter = 'all' | 'restaurant' | 'hotel';
+type VerdictFilter = 'all' | Verdict | 'none';
 
-const SUB_TABS: { key: SubTab; label: string }[] = [
-  { key: 'want_to_go', label: 'Want to Go' },
+const TABS: { key: ListTab; label: string }[] = [
+  { key: 'want', label: 'Want to Go' },
   { key: 'visited', label: 'Visited' },
-  { key: 'saved', label: 'Saved' },
 ];
+const TYPES: { key: TypeFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'restaurant', label: 'Restaurants' },
+  { key: 'hotel', label: 'Hotels' },
+];
+const VERDICTS: { key: VerdictFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'go_back', label: 'Go back' },
+  { key: 'iffy', label: 'Iffy' },
+  { key: 'would_not_go_back', label: 'Skip' },
+  { key: 'none', label: 'No verdict' },
+];
+const ALL_CITIES = 'All';
 
-export default function ProfileScreen() {
+// The route is still /profile so existing links to the live site keep working.
+export default function MyListScreen() {
   const { user, isLoggedIn, logout } = useAuth();
-  const { data: wantToGoData, isLoading: wtgLoading } = useUserWantToGo();
-  const { data: visitedData, isLoading: visLoading } = useUserVisited();
-  const { data: savedData, isLoading: svdLoading } = useUserSaved();
+  const wantQuery = useUserWantToGo();
+  const visitedQuery = useUserVisited();
 
-  const [subTab, setSubTab] = useState<SubTab>('want_to_go');
-  const [subFilter, setSubFilter] = useState<SubFilter>('all');
+  const [tab, setTab] = useState<ListTab>('want');
+  const [type, setType] = useState<TypeFilter>('all');
+  const [pickedCity, setPickedCity] = useState(ALL_CITIES);
+  const [verdict, setVerdict] = useState<VerdictFilter>('all');
 
-  // In offline mode there's no account — collections live on the device.
+  // In offline mode there's no account, so lists live on the device.
   if (!USE_LOCAL_DATA && (!isLoggedIn || !user)) {
     return (
-      <View style={[styles.container, { alignItems: 'center', justifyContent: 'center', flex: 1 }]}>
-        <Ionicons name="person-circle-outline" size={64} color="#D1D5DB" />
-        <Text style={{ fontSize: 18, fontWeight: '600', color: '#1A1A2E', marginTop: 16 }}>
-          Sign in to view your profile
-        </Text>
-        <Text style={{ fontSize: 14, color: '#9CA3AF', marginTop: 4 }}>
-          Track your reviews, lists, and saved venues
-        </Text>
+      <View style={[styles.container, styles.empty, { justifyContent: 'center' }]}>
+        <Text style={styles.emptyTitle}>Sign in to view your list</Text>
+        <Text style={styles.emptyText}>Keep track of where you want to go and where you've been.</Text>
       </View>
     );
   }
 
-  const current = (): { items: VenueOut[]; loading: boolean } => {
-    switch (subTab) {
-      case 'want_to_go': return { items: (wantToGoData as VenueOut[]) ?? [], loading: wtgLoading };
-      case 'visited': return { items: (visitedData as VenueOut[]) ?? [], loading: visLoading };
-      case 'saved': return { items: (savedData as VenueOut[]) ?? [], loading: svdLoading };
-    }
-  };
+  const isWant = tab === 'want';
+  const { isLoading, error, refetch } = isWant ? wantQuery : visitedQuery;
+  const visited = visitedQuery.data ?? [];
+  const all: VisitedPlace[] = isWant ? (wantQuery.data ?? []).map((venue) => ({ venue })) : visited;
 
-  const { items, loading } = current();
-  const filtered = subFilter === 'all' ? items : items.filter((v) => v.entity_type === subFilter);
+  const cities = [ALL_CITIES, ...[...new Set(visited.map((p) => p.venue.city))].sort()];
+  // The picked city can drop out once its last visit is removed.
+  const city = cities.includes(pickedCity) ? pickedCity : ALL_CITIES;
 
-  const emptyLabel =
-    subTab === 'want_to_go' ? 'Tap the heart on any venue to add it here'
-      : subTab === 'visited' ? 'Leave a verdict on a venue and it shows up here'
-        : 'Bookmark venues to save them here';
+  const list = all.filter((p) =>
+    (type === 'all' || p.venue.entity_type === type) &&
+    (isWant || (
+      (city === ALL_CITIES || p.venue.city === city) &&
+      (verdict === 'all' || (p.verdict ?? 'none') === verdict)
+    )));
+
+  const empty = all.length
+    ? { title: 'Nothing matches these filters', text: 'Loosen the filters above.' }
+    : isWant
+      ? { title: 'Nothing here yet', text: 'Tap Want to Go on any place to add it here.' }
+      : { title: 'No visits logged yet', text: 'Open a place and mark it visited or leave a verdict.' };
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
+      <View style={styles.head}>
         <View style={styles.avatar}>
-          <Ionicons name="person" size={32} color="#FFFFFF" />
+          <Ionicons name="bookmark" size={24} color="#FFFFFF" />
         </View>
-        <View style={styles.headerInfo}>
-          <Text style={styles.name}>{USE_LOCAL_DATA ? 'Your Picks' : user?.display_name}</Text>
-          <Text style={styles.stats}>
-            {USE_LOCAL_DATA ? 'Saved on this device' : user?.email}
-          </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>{USE_LOCAL_DATA ? 'My List' : user?.display_name}</Text>
+          <Text style={styles.sub}>{USE_LOCAL_DATA ? 'Saved on this device' : user?.email}</Text>
         </View>
         {!USE_LOCAL_DATA && (
-          <TouchableOpacity style={styles.settingsBtn} onPress={logout}>
-            <Ionicons name="log-out-outline" size={22} color="#6B7280" />
+          <TouchableOpacity style={{ padding: 8 }} onPress={logout} accessibilityLabel="Log out">
+            <Ionicons name="log-out-outline" size={22} color={colors.inkSoft} />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Sub tabs */}
-      <View style={styles.subTabs}>
-        {SUB_TABS.map((t) => (
-          <TouchableOpacity
-            key={t.key}
-            style={[styles.subTab, subTab === t.key && styles.subTabActive]}
-            onPress={() => setSubTab(t.key)}
-          >
-            <Text style={[styles.subTabText, subTab === t.key && styles.subTabTextActive]}>
-              {t.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SegmentedControl options={TABS} value={tab} onChange={setTab} />
 
-      {/* Sub filter */}
-      <View style={styles.filterRow}>
-        {(['all', 'restaurant', 'hotel'] as const).map((f) => (
-          <TouchableOpacity
-            key={f}
-            style={[styles.filterChip, subFilter === f && styles.filterChipActive]}
-            onPress={() => setSubFilter(f)}
-          >
-            <Text style={[styles.filterChipText, subFilter === f && styles.filterChipTextActive]}>
-              {f === 'all' ? 'All' : f === 'restaurant' ? 'Restaurants' : 'Hotels'}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Content */}
-      {loading ? (
-        <View style={styles.placeholder}>
-          <ActivityIndicator size="large" color="#1A6B5A" />
-        </View>
-      ) : filtered.length > 0 ? (
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <VenueCard venue={item} />}
-          contentContainerStyle={{ paddingTop: 8, paddingBottom: 40 }}
-        />
-      ) : (
-        <ScrollView contentContainerStyle={styles.placeholder}>
-          <Ionicons
-            name={subTab === 'want_to_go' ? 'heart-outline' : subTab === 'visited' ? 'checkmark-circle-outline' : 'bookmark-outline'}
-            size={44}
-            color="#D1D5DB"
+      <View style={styles.filters}>
+        {!isWant && (
+          <FilterRow
+            label="City"
+            options={cities.map((c) => ({ key: c, label: c }))}
+            isOn={(c) => c === city}
+            onPress={setPickedCity}
           />
-          <Text style={styles.placeholderTitle}>
-            {subTab === 'want_to_go' ? 'Nothing saved yet' : subTab === 'visited' ? 'No verdicts yet' : 'Nothing bookmarked'}
-          </Text>
-          <Text style={styles.placeholderSub}>{emptyLabel}</Text>
-        </ScrollView>
+        )}
+        <FilterRow label="Type" options={TYPES} isOn={(t) => t === type} onPress={setType} />
+        {!isWant && (
+          <FilterRow label="Verdict" options={VERDICTS} isOn={(v) => v === verdict} onPress={setVerdict} />
+        )}
+      </View>
+
+      {isLoading ? (
+        <LoadingState />
+      ) : error ? (
+        <ErrorState message="Failed to load your list" onRetry={() => refetch()} />
+      ) : (
+        <FlatList
+          key={tab}
+          data={list}
+          keyExtractor={(p) => p.venue.id}
+          renderItem={({ item }) => (
+            <PlaceCard
+              venue={item.venue}
+              showCity
+              verdict={isWant ? undefined : item.verdict ?? null}
+            />
+          )}
+          contentContainerStyle={{ paddingTop: 6, paddingBottom: 24 }}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>{empty.title}</Text>
+              <Text style={styles.emptyText}>{empty.text}</Text>
+            </View>
+          }
+        />
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAFAFA' },
-  header: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingTop: 20 },
+  container: { flex: 1, backgroundColor: colors.paper },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8 },
   avatar: {
-    width: 56, height: 56, borderRadius: 28, backgroundColor: '#1A6B5A',
+    width: 54, height: 54, borderRadius: 27, backgroundColor: colors.pine,
     alignItems: 'center', justifyContent: 'center',
   },
-  headerInfo: { flex: 1, marginLeft: 14 },
-  name: { fontSize: 22, fontWeight: '700', color: '#1A1A2E' },
-  stats: { fontSize: 13, color: '#6B7280', marginTop: 2 },
-  settingsBtn: { padding: 8 },
-  subTabs: { flexDirection: 'row', paddingHorizontal: 12, marginBottom: 10, gap: 8 },
-  subTab: {
-    flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: '#F3F4F6', alignItems: 'center',
-  },
-  subTabActive: { backgroundColor: '#1A6B5A' },
-  subTabText: { fontSize: 13, fontWeight: '600', color: '#6B7280' },
-  subTabTextActive: { color: '#FFFFFF' },
-  filterRow: { flexDirection: 'row', paddingHorizontal: 16, gap: 8, marginBottom: 12 },
-  filterChip: {
-    paddingHorizontal: 12, paddingVertical: 5, borderRadius: 6,
-    borderWidth: 1, borderColor: '#E5E7EB',
-  },
-  filterChipActive: { borderColor: '#1A6B5A', backgroundColor: '#E8F5F1' },
-  filterChipText: { fontSize: 12, color: '#6B7280', fontWeight: '500' },
-  filterChipTextActive: { color: '#1A6B5A' },
-  placeholder: { alignItems: 'center', justifyContent: 'center', paddingVertical: 64, flexGrow: 1 },
-  placeholderTitle: { fontSize: 16, fontWeight: '600', color: '#1A1A2E', marginTop: 12 },
-  placeholderSub: { fontSize: 13, color: '#9CA3AF', marginTop: 4, textAlign: 'center', paddingHorizontal: 32 },
+  title: { fontFamily: serif, fontSize: 20, fontWeight: '600', color: colors.ink },
+  sub: { fontSize: 12.5, color: colors.inkSoft, marginTop: 2 },
+  filters: { paddingBottom: 6 },
+  empty: { alignItems: 'center', paddingVertical: 44, paddingHorizontal: 24 },
+  emptyTitle: { fontFamily: serif, fontSize: 17, color: colors.inkSoft, marginBottom: 6, textAlign: 'center' },
+  emptyText: { fontSize: 13.5, color: colors.inkFaint, textAlign: 'center' },
 });

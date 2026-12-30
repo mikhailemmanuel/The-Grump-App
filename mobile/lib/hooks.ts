@@ -8,9 +8,9 @@ import { useAuth } from './auth';
 import * as api from './api';
 import * as data from './dataSource';
 import * as localStore from './localStore';
-import { getSeedVenue } from './localData';
+import { getCityCounts, getSeedVenue, toVenueOut } from './localData';
 import { USE_LOCAL_DATA } from './config';
-import type { ReviewCreate, CustomListCreate, VenueOut } from './types';
+import type { ReviewCreate, CustomListCreate, VenueOut, Verdict, VisitedPlace } from './types';
 
 // ── Query Hooks ─────────────────────────────────────────────────────────────
 
@@ -48,6 +48,15 @@ export function useCities() {
     queryKey: ['cities'] as const,
     queryFn: () => data.getCities(),
     staleTime: 10 * 60 * 1000,
+  });
+}
+
+/** Places per city. Only the bundled dataset can answer this; the backend has no counts. */
+export function useCityCounts() {
+  return useQuery({
+    queryKey: ['city-counts'] as const,
+    queryFn: () => (USE_LOCAL_DATA ? getCityCounts() : {}) as Record<string, number>,
+    staleTime: Infinity,
   });
 }
 
@@ -98,14 +107,33 @@ function localVenues(ids: string[]): VenueOut[] {
   return ids
     .map((id) => getSeedVenue(id))
     .filter((v): v is NonNullable<typeof v> => !!v)
-    .map((v) => ({
-      id: v.id, entity_type: v.entity_type, name: v.name, city: v.city,
-      address: v.address ?? undefined, country: v.country ?? undefined,
-      lat: v.lat ?? undefined, lng: v.lng ?? undefined, tags: v.tags,
-      price_level: v.price_level ?? undefined, cuisine_tags: v.cuisine_tags ?? undefined,
-      star_rating: v.star_rating ?? undefined, hotel_brand: v.hotel_brand ?? undefined,
-      composite_score: v.composite_score, rank: v.rank,
-    }));
+    .map(toVenueOut);
+}
+
+/** The backend returns bare venue ids for lists, so look the venues up. */
+async function remoteVenues(ids: string[]): Promise<VenueOut[]> {
+  return Promise.all(ids.map((id) => api.getVenue(id)));
+}
+
+/** Everywhere with a verdict, then everywhere only marked visited; newest first. */
+async function fetchVisited(userId?: string): Promise<VisitedPlace[]> {
+  let reviews: { venue_id: string; verdict: Verdict; created_at: string }[];
+  let markedIds: string[];
+  if (USE_LOCAL_DATA) {
+    reviews = localStore.getLocalReviews();
+    markedIds = localStore.getSavedIds().reverse();
+  } else {
+    const [remoteReviews, saved] = await Promise.all([api.getVisited(userId!), api.getSaved(userId!)]);
+    reviews = remoteReviews;
+    markedIds = saved.map((s) => s.venue_id);
+  }
+  const verdicts = new Map<string, Verdict>();
+  for (const r of [...reviews].sort((a, b) => b.created_at.localeCompare(a.created_at))) {
+    if (!verdicts.has(r.venue_id)) verdicts.set(r.venue_id, r.verdict);
+  }
+  const ids = [...new Set([...verdicts.keys(), ...markedIds])];
+  const venues = USE_LOCAL_DATA ? localVenues(ids) : await remoteVenues(ids);
+  return venues.map((venue) => ({ venue, verdict: verdicts.get(venue.id) }));
 }
 
 export function useUserWantToGo() {
@@ -113,10 +141,10 @@ export function useUserWantToGo() {
   const userId = user?.id;
   return useQuery({
     queryKey: ['user-want-to-go', USE_LOCAL_DATA ? 'local' : userId] as const,
-    queryFn: (): Promise<any[]> =>
+    queryFn: async (): Promise<VenueOut[]> =>
       USE_LOCAL_DATA
-        ? Promise.resolve(localVenues(localStore.getWantToGoIds()))
-        : api.getWantToGo(userId!),
+        ? localVenues(localStore.getWantToGoIds())
+        : remoteVenues((await api.getWantToGo(userId!)).map((w) => w.venue_id)),
     enabled: USE_LOCAL_DATA || !!userId,
   });
 }
@@ -126,10 +154,7 @@ export function useUserVisited() {
   const userId = user?.id;
   return useQuery({
     queryKey: ['user-visited', USE_LOCAL_DATA ? 'local' : userId] as const,
-    queryFn: (): Promise<any[]> =>
-      USE_LOCAL_DATA
-        ? Promise.resolve(localVenues(localStore.getVisitedIds()))
-        : api.getVisited(userId!),
+    queryFn: () => fetchVisited(userId),
     enabled: USE_LOCAL_DATA || !!userId,
   });
 }
@@ -144,19 +169,6 @@ export function useUserLists() {
   });
 }
 
-export function useUserSaved() {
-  const { user } = useAuth();
-  const userId = user?.id;
-  return useQuery({
-    queryKey: ['user-saved', USE_LOCAL_DATA ? 'local' : userId] as const,
-    queryFn: (): Promise<any[]> =>
-      USE_LOCAL_DATA
-        ? Promise.resolve(localVenues(localStore.getSavedIds()))
-        : api.getSaved(userId!),
-    enabled: USE_LOCAL_DATA || !!userId,
-  });
-}
-
 // ── Mutation Hooks ──────────────────────────────────────────────────────────
 
 export function useSubmitReview(venueId: string) {
@@ -166,6 +178,19 @@ export function useSubmitReview(venueId: string) {
       USE_LOCAL_DATA
         ? Promise.resolve(localStore.upsertLocalReview(venueId, data.verdict, data.comment))
         : api.submitReview(venueId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['venue-reviews', venueId] });
+      queryClient.invalidateQueries({ queryKey: ['venue-summary', venueId] });
+      queryClient.invalidateQueries({ queryKey: ['user-visited'] });
+    },
+  });
+}
+
+/** Offline only: the backend has no endpoint for deleting a review. */
+export function useRemoveLocalReview(venueId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => localStore.removeLocalReview(venueId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['venue-reviews', venueId] });
       queryClient.invalidateQueries({ queryKey: ['venue-summary', venueId] });
@@ -209,7 +234,7 @@ export function useToggleSaved() {
         : api.removeSaved(userId, venueId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['user-saved'] });
+      queryClient.invalidateQueries({ queryKey: ['user-visited'] });
     },
   });
 }

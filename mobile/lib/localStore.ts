@@ -42,7 +42,9 @@ export function setWantToGo(id: string, on: boolean): void {
   writeIds(KEYS.WANT_TO_GO, [...ids]);
 }
 
-// ── Saved ────────────────────────────────────────────────────────────
+// ── Marked visited ───────────────────────────────────────────────────
+// Shown as "Visited" in the app. The storage key is still "saved" so places
+// people saved before the rename stay on their list.
 export function getSavedIds(): string[] { return readIds(KEYS.SAVED); }
 export function isSaved(id: string): boolean { return getSavedIds().includes(id); }
 export function setSaved(id: string, on: boolean): void {
@@ -78,6 +80,6 @@ export function upsertLocalReview(
   store.set(KEYS.REVIEWS, JSON.stringify(all));
   return review;
 }
-export function getVisitedIds(): string[] {
-  return getLocalReviews().map((r) => r.venue_id);
+export function removeLocalReview(venueId: string): void {
+  store.set(KEYS.REVIEWS, JSON.stringify(getLocalReviews().filter((r) => r.venue_id !== venueId)));
 }

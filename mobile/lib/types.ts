@@ -13,6 +13,7 @@ export interface VenueOut {
   entity_type: string;
   name: string;
   address?: string;
+  neighborhood?: string;
   city: string;
   country?: string;
   lat?: number;
@@ -30,6 +31,12 @@ export interface VenueOut {
 export interface VenueList {
   items: VenueOut[];
   total: number;
+}
+
+/** A place on your Visited list. No verdict means it was only marked visited. */
+export interface VisitedPlace {
+  venue: VenueOut;
+  verdict?: Verdict;
 }
 
 // ── Recommendations / Reservations ──────────────────────────────────────────

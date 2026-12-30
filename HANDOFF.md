@@ -67,13 +67,15 @@ When porting Plan into the live Expo app, make it genuinely Claude-powered:
   validate tool args, rate-limit, and keep API keys server-side only. "Very specific
   parameters to prevent prompt injection and other security risks."
 
-## Next task (not yet started)
+## Next task (partly done)
 **Port the prototype design into the real Expo app** so it deploys live:
 - Explore → real map (Explore currently uses a list; live app has `react-native-maps`,
   which only renders on native — for web use a web map or a styled fallback).
-- Rankings → sticky header + cuisine/cost/rating filters.
+- Rankings → **done** (2026-12-30): sticky header + cuisine/cost/rating filters.
 - Plan → the real Claude-powered planner (see "Plan tab — real app build" above).
-- Rename Profile → My List; Saved → Visited; add verdict + Visited filters.
+- My List → **done** (2026-12-30): Visited = verdicts + places marked visited. The old "saved"
+  storage key is kept so earlier saves carry over, and the route is still `/profile`.
+  Shared pieces for the next screens: `lib/theme.ts`, `PlaceCard`, `FilterRow`, `SegmentedControl`.
 - Real-app files: `mobile/app/(tabs)/*.tsx`, `mobile/app/venue/[id].tsx`,
   `mobile/components/*`, data via `mobile/lib/dataSource.ts` + `localData.ts` + `localStore.ts`.
 
