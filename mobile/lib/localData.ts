@@ -61,6 +61,7 @@ export function toVenueOut(v: SeedVenue): VenueOut {
     entity_type: v.entity_type,
     name: v.name,
     address: v.address ?? undefined,
+    neighborhood: v.neighborhood ?? undefined,
     city: v.city,
     country: v.country ?? undefined,
     lat: v.lat ?? undefined,
@@ -134,6 +135,13 @@ export async function searchVenues(params: {
 
 export async function getCities(): Promise<string[]> {
   return seed.cities;
+}
+
+/** Number of places per city, for the city picker. */
+export function getCityCounts(): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const v of seed.venues) counts[v.city] = (counts[v.city] ?? 0) + 1;
+  return counts;
 }
 
 export async function getCityRankings(

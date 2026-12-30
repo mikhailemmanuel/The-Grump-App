@@ -10,6 +10,7 @@ import { Verdict } from '../../lib/types';
 import {
   useVenue, useVenueSummary, useVenueReservations,
   useSubmitReview, useToggleSaved, useToggleWantToGo, useUploadReviewPhoto,
+  useRemoveLocalReview,
 } from '../../lib/hooks';
 import { USE_LOCAL_DATA } from '../../lib/config';
 import { getVenueSourceBreakdown } from '../../lib/localData';
@@ -31,6 +32,7 @@ export default function VenueDetailScreen() {
 
   const submitReview = useSubmitReview(id!);
   const uploadReviewPhoto = useUploadReviewPhoto(id!);
+  const removeReview = useRemoveLocalReview(id!);
   const toggleSaved = useToggleSaved();
   const toggleWantToGo = useToggleWantToGo();
 
@@ -39,7 +41,7 @@ export default function VenueDetailScreen() {
   const [comment, setComment] = useState(existingReview?.comment ?? '');
   const [showComment, setShowComment] = useState(!!existingReview);
   const [submitted, setSubmitted] = useState(!!existingReview);
-  const [bookmarked, setBookmarked] = useState(USE_LOCAL_DATA ? localStore.isSaved(id!) : false);
+  const [markedVisited, setMarkedVisited] = useState(USE_LOCAL_DATA ? localStore.isSaved(id!) : false);
   const [wantToGo, setWantToGo] = useState(USE_LOCAL_DATA ? localStore.isWantToGo(id!) : false);
   const [submittedReviewId, setSubmittedReviewId] = useState<string | undefined>(existingReview?.id);
 
@@ -84,9 +86,24 @@ export default function VenueDetailScreen() {
     );
   };
 
-  const handleBookmark = () => {
-    toggleSaved.mutate({ venueId: id!, action: bookmarked ? 'remove' : 'add' });
-    setBookmarked(!bookmarked);
+  // A place with a verdict is always visited; remove the verdict to undo that.
+  const visited = markedVisited || submitted;
+
+  const handleVisited = () => {
+    toggleSaved.mutate({ venueId: id!, action: markedVisited ? 'remove' : 'add' });
+    setMarkedVisited(!markedVisited);
+  };
+
+  const handleRemoveVerdict = () => {
+    removeReview.mutate(undefined, {
+      onSuccess: () => {
+        setVerdict(undefined);
+        setComment('');
+        setShowComment(false);
+        setSubmitted(false);
+        setSubmittedReviewId(undefined);
+      },
+    });
   };
 
   const handleWantToGo = () => {
@@ -123,13 +140,6 @@ export default function VenueDetailScreen() {
       {/* Hero */}
       <View style={styles.hero}>
         <Ionicons name={isRestaurant ? 'restaurant' : 'bed'} size={44} color="#B9C4C0" />
-        <TouchableOpacity style={styles.bookmarkBtn} onPress={handleBookmark}>
-          <Ionicons
-            name={bookmarked ? 'bookmark' : 'bookmark-outline'}
-            size={24}
-            color={bookmarked ? '#1A6B5A' : '#FFFFFF'}
-          />
-        </TouchableOpacity>
       </View>
 
       {/* Info */}
@@ -222,6 +232,11 @@ export default function VenueDetailScreen() {
                     {submitted ? 'Update' : 'Save Verdict'}
                   </Text>
                 </TouchableOpacity>
+                {USE_LOCAL_DATA && submitted && (
+                  <TouchableOpacity style={styles.removeBtn} onPress={handleRemoveVerdict}>
+                    <Text style={styles.removeBtnText}>Remove verdict</Text>
+                  </TouchableOpacity>
+                )}
               </View>
               {submitted && (
                 <Text style={styles.savedNote}>Saved to your Visited list ✓</Text>
@@ -260,11 +275,16 @@ export default function VenueDetailScreen() {
           <Text style={[styles.actionBtnText, wantToGo && styles.actionBtnTextActive]}>Want to Go</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.actionBtn, bookmarked && styles.actionBtnActive]}
-          onPress={handleBookmark}
+          style={[styles.actionBtn, visited && styles.actionBtnActive]}
+          onPress={handleVisited}
+          disabled={submitted}
         >
-          <Ionicons name={bookmarked ? 'bookmark' : 'bookmark-outline'} size={18} color={bookmarked ? '#FFFFFF' : '#1A6B5A'} />
-          <Text style={[styles.actionBtnText, bookmarked && styles.actionBtnTextActive]}>Save</Text>
+          <Ionicons
+            name={visited ? 'checkmark-circle' : 'checkmark-circle-outline'}
+            size={18}
+            color={visited ? '#FFFFFF' : '#1A6B5A'}
+          />
+          <Text style={[styles.actionBtnText, visited && styles.actionBtnTextActive]}>Visited</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -276,10 +296,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   errorText: { fontSize: 16, color: '#9CA3AF' },
   hero: { height: 200, backgroundColor: '#DCE4E1', alignItems: 'center', justifyContent: 'center' },
-  bookmarkBtn: {
-    position: 'absolute', top: 56, right: 16, width: 40, height: 40, borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center',
-  },
   infoSection: { padding: 16 },
   nameRow: { flexDirection: 'row', alignItems: 'flex-start' },
   name: { fontSize: 24, fontWeight: '800', color: '#1A1A2E', marginBottom: 4 },
@@ -323,6 +339,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: '#1A6B5A',
   },
   photoBtnText: { fontSize: 13, fontWeight: '600', color: '#1A6B5A' },
+  removeBtn: { paddingVertical: 10, paddingHorizontal: 8 },
+  removeBtnText: { fontSize: 13, fontWeight: '600', color: '#DC2626' },
   savedNote: { fontSize: 12, color: '#1A6B5A', marginTop: 10, fontWeight: '600' },
   breakdownBar: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 2 },
   barSegment: { borderRadius: 4 },
